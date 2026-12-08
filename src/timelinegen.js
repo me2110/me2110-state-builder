@@ -28,7 +28,7 @@
   const fmt = x => String(r2(x));
 
   // ------------------------------------------------------------------ factories
-  function newTimeline(name) { return { v: 1, kind: 'timeline', name: name || 'My robot', rows: 3, pre: [], blocks: [] }; }
+  function newTimeline(name) { return { v: 1, kind: 'timeline', name: name || 'My robot', rows: 3, rowNames: ['', '', ''], pre: [], blocks: [] }; }
   function defaultName(tl, o, dir) {
     const base = o[0] === 'M' ? `M${o[1]}_${dir === 'rev' ? 'REV' : 'FWD'}` : `DO${o[1]}_ON`;
     const used = new Set(tl.blocks.map(b => b.name));
@@ -49,7 +49,10 @@
   function normalize(tl) {
     const Gx = G();
     tl.rows = Math.max(1, Math.min(12, tl.rows | 0 || 1));
+    // each row stands for one subsystem of the robot, named by the student
+    const rn = Array.isArray(tl.rowNames) ? tl.rowNames : [];
     for (const b of tl.blocks) { b.name = Gx.cleanName(b.name, true) || 'BLOCK'; if (!b.start) b.start = { join: 'and', conds: [] }; if (!b.halt) b.halt = { join: 'or', conds: [] }; b.row = Math.max(0, b.row | 0); if (b.row >= tl.rows) tl.rows = b.row + 1; }
+    tl.rowNames = Array.from({ length: tl.rows }, (_, i) => Gx.cleanName(rn[i] || '', true).slice(0, 20));
     return tl;
   }
 
@@ -59,6 +62,7 @@
     if (c.k === 'var') { const v = tl.pre.find(x => x.id === c.v); return `${v ? v.name : '(deleted reading)'} ${c.op} ${c.val}`; }
     return G().plain(G().descCond({ vars: [], machines: [] }, c));
   }
+  const rowName = (tl, r) => (tl.rowNames && tl.rowNames[r]) || '';
   const descList = (tl, part) => part.conds.map(c => descCond(tl, c)).join(part.join === 'or' ? ' or ' : ' and ');
 
   // ------------------------------------------------------------------ validation
@@ -116,7 +120,8 @@
       header: ['Made with the ME2110 State Builder, Timeline mode.',
         'Each block on the timeline is one state machine: it WAITs, RUNs its output inside its time window,',
         'and ends DONE, HALTED (a halt condition came true) or SKIPPED (its start condition never came true).',
-        'Every machine returns to WAIT when the track opens, ready for the next match.'],
+        'Every machine returns to WAIT when the track opens, ready for the next match.',
+        ...(tl.rowNames || []).some(Boolean) ? ['Subsystems: ' + [...new Set(order.map(b => rowName(tl, b.row)).filter(Boolean))].map(n => `${n} (${order.filter(b => rowName(tl, b.row) === n).map(b => b.name).join(', ')})`).join(', ') + '.'] : []],
       settings: { compMode: true, debounce: 10, debounceOn: true, printStates: true, telemetry: true },
       vars: tl.pre.map(v => ({ id: v.id, name: v.name, type: 'int', init: 0 })),
       machines: [], script: [],
@@ -134,7 +139,8 @@
     for (const b of order) {
       const id = b.id, S = n => id + '_' + n;
       const wait = { id: S('w'), name: 'WAIT', x: 40, y: 40, note: `Waits for match time ${fmt(b.t0)} s${b.start.conds.length ? ' and its start condition' : ''}`, actions: [] };
-      const run = { id: S('r'), name: 'RUN', x: 290, y: 40, note: `${outWord(b)} until match time ${fmt(b.t1)} s`, actions: shared.has(b.o) ? [] : [act(b)] };
+      const sub = rowName(tl, b.row);
+      const run = { id: S('r'), name: 'RUN', x: 290, y: 40, note: `${sub ? sub + ': ' : ''}${outWord(b)} until match time ${fmt(b.t1)} s`, actions: shared.has(b.o) ? [] : [act(b)] };
       const done = { id: S('d'), name: 'DONE', x: 540, y: 40, note: 'The block\'s time is up', actions: [] };
       const states = [wait, run, done];
       const trans = [{ id: S('ta'), from: '*', to: wait.id, join: 'and', conds: clone(trackOpen) }];
@@ -203,7 +209,7 @@
 
   // ------------------------------------------------------------------ examples
   function example(name, desc, spec) {
-    const tl = newTimeline(name); tl.desc = desc; tl.rows = spec.rows || 3;
+    const tl = newTimeline(name); tl.desc = desc; tl.rows = spec.rows || 3; tl.rowNames = spec.rowNames || [];
     for (const v of spec.pre || []) tl.pre.push({ id: nid('v'), name: v[0], src: v[1] });
     const vid = n => (tl.pre.find(v => v.name === n) || {}).id;
     const fix = list => list.map(c => c.k === 'var' ? { ...c, v: vid(c.v) } : { ...c });
@@ -217,6 +223,7 @@
   }
   const EXAMPLES = [
     example('Drive out and back', 'Motor 1 drives forward for 4 s, pauses, then reverses. Motor 2 raises an arm while the robot is stopped.', {
+      rowNames: ['DRIVE', 'ARM', ''],
       blocks: [
         { name: 'DRIVE_OUT', o: 'M1', row: 0, t0: 0.5, t1: 4.5, spd: 220 },
         { name: 'RAISE_ARM', o: 'M2', row: 1, t0: 5, t1: 7, spd: 160 },
@@ -224,6 +231,7 @@
       ],
     }),
     example('Wait for a switch, halt on a sensor', 'The arm waits for its limit switch (switch 4) before it pushes, and the drive stops early when the ultrasonic sees a wall within 15 cm.', {
+      rowNames: ['DRIVE', 'LIFT', 'PUSHER'],
       blocks: [
         { name: 'APPROACH', o: 'M1', row: 0, t0: 0, t1: 8, spd: 200, halt: [{ k: 'sensor', s: 'us', op: '<', val: 15 }] },
         { name: 'LIFT', o: 'M2', row: 1, t0: 2, t1: 6, spd: 150, halt: [{ k: 'button', n: 4, is: 'closed' }] },
@@ -232,6 +240,7 @@
     }),
     example('Pick a plan before the match', 'Switch 6 is set during setup. Its reading is saved when the track closes, and each plan runs only when the saved reading matches.', {
       pre: [['plan', 'b6']],
+      rowNames: ['DRIVE', 'DRIVE', 'FLAG'],
       blocks: [
         { name: 'PLAN_A_DRIVE', o: 'M1', row: 0, t0: 0.5, t1: 5, spd: 220, start: [{ k: 'var', v: 'plan', op: '==', val: 0 }] },
         { name: 'PLAN_B_DRIVE', o: 'M1', row: 1, t0: 5.5, t1: 9, dir: 'rev', spd: 180, start: [{ k: 'var', v: 'plan', op: '==', val: 1 }] },
@@ -243,7 +252,7 @@
   root.SandboxTimelineGen = {
     MATCH_S, OUTS, OUT_LABEL, OUT_MACHINE, PRE_SRC, PRE_LABEL, EXAMPLES,
     nid, bump, clone, newTimeline, newBlock, newPre, normalize, defaultName,
-    outWord, descCond, descList, validate, sharedOutputs, toProject, blockMeta,
+    outWord, descCond, descList, rowName, validate, sharedOutputs, toProject, blockMeta,
     withTimeline, readTimeline, fromJson, r2, fmt,
   };
 })();

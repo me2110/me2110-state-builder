@@ -392,7 +392,8 @@
     },
     {
       title: 'Add a block',
-      body: '<p>A fresh, empty timeline is open for the tour. The timeline that was open before is saved, and <b>Restore previous timeline</b> in the ⋯ menu brings it back.</p>',
+      body: `<p>A fresh, empty timeline is open for the tour. The timeline that was open before is saved, and <b>Restore previous timeline</b> in the ⋯ menu brings it back.</p>
+        <p>Each row stands for one <b>subsystem</b> of the robot, such as DRIVE or ARM. The box under each row number asks for its name. Naming rows keeps the timeline readable, and the names appear in the code.</p>`,
       task: 'Click <b>+ Block</b> in the toolbar.',
       auto: true,
       enter() { H.board('hide'); H.setPage('timeline'); buildTimelineTour(); },

@@ -134,14 +134,25 @@
       for (const b of tl.blocks.filter(x => x.row === r)) lane.append(blockEl(b, err.has(b.id), warn.has(b.id)));
       lane.addEventListener('dblclick', e => { if (e.target !== lane && !e.target.classList.contains('tgrid')) return; const t = timeAt(e.clientX); addBlock(r, snap(t - 1), snap(t + 1)); });
       const empty = !tl.blocks.some(x => x.row === r);
-      a.append(el('div', { class: 'trow' }, el('div', { class: 'trlbl' }, `Row ${r + 1}`, empty && tl.rows > 1 ? el('button', { class: 'trdel', title: 'Remove this empty row', 'aria-label': `Remove row ${r + 1}`, onclick: () => mut(t => { t.rows--; for (const b of t.blocks) if (b.row > r) b.row--; }) }, '×') : null), lane));
+      a.append(el('div', { class: 'trow' }, el('div', { class: 'trlbl' },
+        el('span', { class: 'trnum' }, `Row ${r + 1}`, empty && tl.rows > 1 ? el('button', { class: 'trdel', title: 'Remove this empty row', 'aria-label': `Remove row ${r + 1}`, onclick: () => mut(t => { t.rows--; t.rowNames.splice(r, 1); for (const b of t.blocks) if (b.row > r) b.row--; }) }, '×') : null),
+        rowNameIn(r)), lane));
     }
-    a.append(el('div', { class: 'trow foot' }, el('div', { class: 'trlbl' }, tl.rows < 12 ? el('button', { class: 'tbtn small', onclick: () => mut(t => { t.rows++; }) }, '+ Row') : null), el('div', { class: 'trlane hint' }, 'Double-click an empty spot on a row to add a block there. Drag a block to move it, or drag its edges to change its start and end.')));
+    a.append(el('div', { class: 'trow foot' }, el('div', { class: 'trlbl' }, tl.rows < 12 ? el('button', { class: 'tbtn small', onclick: () => { mut(t => { t.rows++; }); const ins = area().querySelectorAll('.trname'); if (ins.length) ins[ins.length - 1].focus(); } }, '+ Row') : null), el('div', { class: 'trlane hint' }, 'Double-click an empty spot on a row to add a block there. Drag a block to move it, or drag its edges to change its start and end.')));
     // playhead while a simulation runs
     const ph = el('div', { class: 'tplay', id: 'tplay', 'aria-hidden': 'true' }, el('span', {}));
     a.append(ph);
     markRun(runInfo);
     if (keep) { const e = a.querySelector(`.tblk[data-b="${keep}"]`); if (e) e.focus(); }
+  }
+  // the row's subsystem name: asked for in an empty box until the student names it
+  function rowNameIn(r) {
+    const i = el('input', { type: 'text', class: 'trname' + (tl.rowNames[r] ? '' : ' ask'), value: tl.rowNames[r] || '', maxlength: 20, spellcheck: 'false',
+      placeholder: 'Subsystem?', 'aria-label': `Row ${r + 1}: subsystem name`, title: 'Name the part of the robot this row drives, such as DRIVE, ARM or PUSHER' });
+    i.addEventListener('input', () => { const c = G.cleanName(i.value); if (c !== i.value) { const p = i.selectionStart; i.value = c; i.setSelectionRange(p, p); } i.classList.toggle('ask', !i.value); });
+    i.addEventListener('change', () => { const c = G.cleanName(i.value, true).slice(0, 20); i.value = c; mut(t => { t.rowNames[r] = c; }); });
+    i.addEventListener('keydown', e => { if (e.key === 'Enter') i.blur(); });
+    return i;
   }
   function condBadges(b) {
     const out = [];
@@ -152,7 +163,8 @@
   // The accessible name starts with the text the block shows, in the same order, then the details
   function blockLabel(b, stat) {
     const shown = [b.name, TG.outWord(b), b.start.conds.length ? 'waits' : '', b.halt.conds.length ? 'halts' : '', stat || ''].filter(Boolean).join(' ');
-    let s = `${shown}. From ${TG.fmt(b.t0)} s to ${TG.fmt(b.t1)} s, row ${b.row + 1}.`;
+    const sub = TG.rowName(tl, b.row);
+    let s = `${shown}. From ${TG.fmt(b.t0)} s to ${TG.fmt(b.t1)} s, row ${b.row + 1}${sub ? ', ' + sub : ''}.`;
     if (b.start.conds.length) s += ` Waits for ${TG.descList(tl, b.start)}.`;
     if (b.halt.conds.length) s += ` Halts when ${TG.descList(tl, b.halt)}.`;
     return s;

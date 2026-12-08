@@ -1144,13 +1144,13 @@ body.src-timeline #run, body.src-timeline #stressbtn, body.src-timeline #tab-sim
 .tvchip.add { border-style: dashed; color: var(--accent); font-weight: 550; }
 .tvchip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tlarea { position: relative; border: 1px solid var(--line); border-radius: 10px; background: #fff; min-width: 640px; }
-.trow { display: grid; grid-template-columns: 78px minmax(0, 1fr); border-bottom: 1px solid var(--line); }
+.trow { display: grid; grid-template-columns: 132px minmax(0, 1fr); border-bottom: 1px solid var(--line); }
 .trow:last-of-type { border-bottom: 0; }
-.trlbl { display: flex; align-items: center; justify-content: space-between; white-space: nowrap; gap: 2px; padding: 0 4px 0 10px; font-size: 12px; color: var(--text2); font-weight: 550; border-right: 1px solid var(--line); background: #fafbfc; }
+.trlbl { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 3px; white-space: nowrap; gap: 2px; padding: 0 4px 0 10px; font-size: 12px; color: var(--text2); font-weight: 550; border-right: 1px solid var(--line); background: #fafbfc; }
 .trow.head .trlbl, .trow.foot .trlbl { font-size: 11px; font-weight: 500; }
 .trdel { width: 22px; height: 22px; border: 0; border-radius: 11px; background: transparent; color: var(--text3); cursor: pointer; font-size: 15px; line-height: 1; }
 .trdel:hover { background: var(--md-error-container); color: var(--md-error); }
-.trlane { position: relative; height: 60px; margin: 0 14px; }
+.trlane { position: relative; height: 76px; margin: 0 14px; }
 .trow.head .trlane { height: 30px; }
 .trow.foot .trlane.hint { height: auto; padding: 7px 0; font-size: 12px; color: var(--text3); line-height: 17px; }
 .trow.foot .trlbl .tbtn { height: 26px; padding: 0 6px; font-size: 12px; }
@@ -1159,12 +1159,12 @@ body.src-timeline #run, body.src-timeline #stressbtn, body.src-timeline #tab-sim
 .truler i.maj { height: 10px; background: var(--text3); }
 .truler span { position: absolute; bottom: 12px; left: 0; transform: translateX(-50%); font-size: 11px; color: var(--text2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tgrid { position: absolute; top: 0; bottom: 0; width: 1px; background: #eef0f3; }
-.tblk { position: absolute; top: 6px; bottom: 6px; border-radius: 8px; color: #fff; display: flex; align-items: stretch; overflow: hidden; cursor: grab; user-select: none; touch-action: none; box-shadow: 0 1px 2px rgba(16,24,40,.25); min-width: 6px; }
+.tblk { position: absolute; top: 5px; bottom: 5px; border-radius: 8px; color: #fff; display: flex; align-items: stretch; overflow: hidden; cursor: grab; user-select: none; touch-action: none; box-shadow: 0 1px 2px rgba(16,24,40,.25); min-width: 6px; }
 body.tdragging, body.tdragging .tblk { cursor: grabbing; }
 .tblk.o-M1 { background: #003057; } .tblk.o-M2 { background: #1d6f87; }
 .tblk.o-D1 { background: #EAAA00; color: #1b1e23; } .tblk.o-D2 { background: #B3A369; color: #1b1e23; }
 .tblk.o-D3 { background: #6d2e9e; } .tblk.o-D4 { background: #2e6b45; }
-.tblk .tbody { position: relative; flex: 1; min-width: 0; padding: 4px 10px; display: flex; flex-direction: column; justify-content: center; line-height: 15px; pointer-events: none; }
+.tblk .tbody { position: relative; flex: 1; min-width: 0; padding: 5px 10px; display: flex; flex-direction: column; justify-content: flex-start; gap: 1px; line-height: 15px; overflow: hidden; pointer-events: none; }
 .tblk b { font-size: 12px; letter-spacing: .3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tsub { font-size: 11px; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tbadges { display: flex; gap: 4px; margin-top: 2px; }
@@ -1179,15 +1179,15 @@ body.tdragging, body.tdragging .tblk { cursor: grabbing; }
 .tblk.chk { outline: 2px dashed #8a5a00; outline-offset: 1px; }
 .tblk.on, .tblk:focus-visible { outline: 3px solid var(--buzz); outline-offset: 1px; }
 .tblk .tfill { position: absolute; inset: 0; pointer-events: none; }
-.tstat { position: absolute; left: 0; right: 0; bottom: 0; height: 13px; line-height: 13px; padding: 0 8px; font-size: 9px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; pointer-events: none; background: rgba(0,0,0,.28); color: #fff; white-space: nowrap; overflow: hidden; }
+.tstat { position: absolute; left: 0; right: 0; bottom: 0; height: 16px; line-height: 16px; padding: 0 8px; font-size: 10px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; pointer-events: none; background: #46474a; color: #fff; white-space: nowrap; overflow: hidden; }
 .tstat:empty { display: none; }
-.tblk[class*=' s-'] .tbody { padding-bottom: 14px; }
-.tblk.s-wait .tfill { background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.22) 0 6px, transparent 6px 12px); }
+.tblk[class*=' s-'] .tbody { padding-bottom: 17px; }
+.tblk.s-wait .tstat { background: repeating-linear-gradient(135deg, #6b4700 0 6px, #8a5a00 6px 12px); }
 .tblk.s-run { box-shadow: 0 0 0 3px #3fbf6b, 0 0 12px rgba(63,191,107,.6); }
-.tblk.s-done { opacity: .5; }
-.tblk.s-halt { opacity: .6; }
-.tblk.s-halt .tfill { background: repeating-linear-gradient(135deg, rgba(186,26,26,.45) 0 6px, transparent 6px 12px); }
-.tblk.s-skip { opacity: .35; }
+.tblk.s-run .tstat { background: #1e7b44; }
+.tblk.s-halt .tstat { background: #ba1a1a; }
+.tblk.s-done, .tblk.s-skip { filter: saturate(.4); }
+.tblk.s-done .tstat, .tblk.s-skip .tstat { background: #46474a; }
 .tblk.s-skip b { text-decoration: line-through; }
 .tplay { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #c0392b; display: none; pointer-events: none; z-index: 3; }
 .tplay span { position: absolute; top: 4px; left: 4px; background: #c0392b; color: #fff; font-size: 10.5px; font-weight: 600; padding: 0 5px; border-radius: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -1197,6 +1197,11 @@ body.tdragging, body.tdragging .tblk { cursor: grabbing; }
   .tleft { overflow-x: auto; overflow-y: visible; flex: none; }
   .tinsp { width: auto; border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
 }
+.trnum { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text3); }
+.trname { width: 100%; height: 28px; border: 1px solid var(--line2); border-radius: 6px; padding: 0 6px; font: 650 12px var(--sans); letter-spacing: .3px; color: var(--accent); background: #fff; }
+.trname.ask { border: 1.5px dashed #b88600; background: #fff8e1; }
+.trname::placeholder { color: #7a5c00; font-weight: 500; letter-spacing: 0; }
+.trname:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-style: solid; }
 /* code window: generated code, read only */
 .cwin { position: fixed; z-index: 24; right: 16px; top: 64px; width: min(640px, calc(100vw - 32px)); height: min(70vh, 640px); display: flex; flex-direction: column; background: #1f272a; border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 18px 48px rgba(16,24,40,.28); overflow: hidden; resize: both; min-width: 320px; min-height: 220px; }
 .cwin[hidden] { display: none; }
@@ -4959,7 +4964,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
   const fmt = x => String(r2(x));
 
   // ------------------------------------------------------------------ factories
-  function newTimeline(name) { return { v: 1, kind: 'timeline', name: name || 'My robot', rows: 3, pre: [], blocks: [] }; }
+  function newTimeline(name) { return { v: 1, kind: 'timeline', name: name || 'My robot', rows: 3, rowNames: ['', '', ''], pre: [], blocks: [] }; }
   function defaultName(tl, o, dir) {
     const base = o[0] === 'M' ? `M${o[1]}_${dir === 'rev' ? 'REV' : 'FWD'}` : `DO${o[1]}_ON`;
     const used = new Set(tl.blocks.map(b => b.name));
@@ -4980,7 +4985,10 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
   function normalize(tl) {
     const Gx = G();
     tl.rows = Math.max(1, Math.min(12, tl.rows | 0 || 1));
+    // each row stands for one subsystem of the robot, named by the student
+    const rn = Array.isArray(tl.rowNames) ? tl.rowNames : [];
     for (const b of tl.blocks) { b.name = Gx.cleanName(b.name, true) || 'BLOCK'; if (!b.start) b.start = { join: 'and', conds: [] }; if (!b.halt) b.halt = { join: 'or', conds: [] }; b.row = Math.max(0, b.row | 0); if (b.row >= tl.rows) tl.rows = b.row + 1; }
+    tl.rowNames = Array.from({ length: tl.rows }, (_, i) => Gx.cleanName(rn[i] || '', true).slice(0, 20));
     return tl;
   }
 
@@ -4990,6 +4998,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
     if (c.k === 'var') { const v = tl.pre.find(x => x.id === c.v); return `${v ? v.name : '(deleted reading)'} ${c.op} ${c.val}`; }
     return G().plain(G().descCond({ vars: [], machines: [] }, c));
   }
+  const rowName = (tl, r) => (tl.rowNames && tl.rowNames[r]) || '';
   const descList = (tl, part) => part.conds.map(c => descCond(tl, c)).join(part.join === 'or' ? ' or ' : ' and ');
 
   // ------------------------------------------------------------------ validation
@@ -5047,7 +5056,8 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
       header: ['Made with the ME2110 State Builder, Timeline mode.',
         'Each block on the timeline is one state machine: it WAITs, RUNs its output inside its time window,',
         'and ends DONE, HALTED (a halt condition came true) or SKIPPED (its start condition never came true).',
-        'Every machine returns to WAIT when the track opens, ready for the next match.'],
+        'Every machine returns to WAIT when the track opens, ready for the next match.',
+        ...(tl.rowNames || []).some(Boolean) ? ['Subsystems: ' + [...new Set(order.map(b => rowName(tl, b.row)).filter(Boolean))].map(n => `${n} (${order.filter(b => rowName(tl, b.row) === n).map(b => b.name).join(', ')})`).join(', ') + '.'] : []],
       settings: { compMode: true, debounce: 10, debounceOn: true, printStates: true, telemetry: true },
       vars: tl.pre.map(v => ({ id: v.id, name: v.name, type: 'int', init: 0 })),
       machines: [], script: [],
@@ -5065,7 +5075,8 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
     for (const b of order) {
       const id = b.id, S = n => id + '_' + n;
       const wait = { id: S('w'), name: 'WAIT', x: 40, y: 40, note: `Waits for match time ${fmt(b.t0)} s${b.start.conds.length ? ' and its start condition' : ''}`, actions: [] };
-      const run = { id: S('r'), name: 'RUN', x: 290, y: 40, note: `${outWord(b)} until match time ${fmt(b.t1)} s`, actions: shared.has(b.o) ? [] : [act(b)] };
+      const sub = rowName(tl, b.row);
+      const run = { id: S('r'), name: 'RUN', x: 290, y: 40, note: `${sub ? sub + ': ' : ''}${outWord(b)} until match time ${fmt(b.t1)} s`, actions: shared.has(b.o) ? [] : [act(b)] };
       const done = { id: S('d'), name: 'DONE', x: 540, y: 40, note: 'The block\'s time is up', actions: [] };
       const states = [wait, run, done];
       const trans = [{ id: S('ta'), from: '*', to: wait.id, join: 'and', conds: clone(trackOpen) }];
@@ -5134,7 +5145,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
 
   // ------------------------------------------------------------------ examples
   function example(name, desc, spec) {
-    const tl = newTimeline(name); tl.desc = desc; tl.rows = spec.rows || 3;
+    const tl = newTimeline(name); tl.desc = desc; tl.rows = spec.rows || 3; tl.rowNames = spec.rowNames || [];
     for (const v of spec.pre || []) tl.pre.push({ id: nid('v'), name: v[0], src: v[1] });
     const vid = n => (tl.pre.find(v => v.name === n) || {}).id;
     const fix = list => list.map(c => c.k === 'var' ? { ...c, v: vid(c.v) } : { ...c });
@@ -5148,6 +5159,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
   }
   const EXAMPLES = [
     example('Drive out and back', 'Motor 1 drives forward for 4 s, pauses, then reverses. Motor 2 raises an arm while the robot is stopped.', {
+      rowNames: ['DRIVE', 'ARM', ''],
       blocks: [
         { name: 'DRIVE_OUT', o: 'M1', row: 0, t0: 0.5, t1: 4.5, spd: 220 },
         { name: 'RAISE_ARM', o: 'M2', row: 1, t0: 5, t1: 7, spd: 160 },
@@ -5155,6 +5167,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
       ],
     }),
     example('Wait for a switch, halt on a sensor', 'The arm waits for its limit switch (switch 4) before it pushes, and the drive stops early when the ultrasonic sees a wall within 15 cm.', {
+      rowNames: ['DRIVE', 'LIFT', 'PUSHER'],
       blocks: [
         { name: 'APPROACH', o: 'M1', row: 0, t0: 0, t1: 8, spd: 200, halt: [{ k: 'sensor', s: 'us', op: '<', val: 15 }] },
         { name: 'LIFT', o: 'M2', row: 1, t0: 2, t1: 6, spd: 150, halt: [{ k: 'button', n: 4, is: 'closed' }] },
@@ -5163,6 +5176,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
     }),
     example('Pick a plan before the match', 'Switch 6 is set during setup. Its reading is saved when the track closes, and each plan runs only when the saved reading matches.', {
       pre: [['plan', 'b6']],
+      rowNames: ['DRIVE', 'DRIVE', 'FLAG'],
       blocks: [
         { name: 'PLAN_A_DRIVE', o: 'M1', row: 0, t0: 0.5, t1: 5, spd: 220, start: [{ k: 'var', v: 'plan', op: '==', val: 0 }] },
         { name: 'PLAN_B_DRIVE', o: 'M1', row: 1, t0: 5.5, t1: 9, dir: 'rev', spd: 180, start: [{ k: 'var', v: 'plan', op: '==', val: 1 }] },
@@ -5174,7 +5188,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
   root.SandboxTimelineGen = {
     MATCH_S, OUTS, OUT_LABEL, OUT_MACHINE, PRE_SRC, PRE_LABEL, EXAMPLES,
     nid, bump, clone, newTimeline, newBlock, newPre, normalize, defaultName,
-    outWord, descCond, descList, validate, sharedOutputs, toProject, blockMeta,
+    outWord, descCond, descList, rowName, validate, sharedOutputs, toProject, blockMeta,
     withTimeline, readTimeline, fromJson, r2, fmt,
   };
 })();
@@ -8832,14 +8846,25 @@ void loop() {
       for (const b of tl.blocks.filter(x => x.row === r)) lane.append(blockEl(b, err.has(b.id), warn.has(b.id)));
       lane.addEventListener('dblclick', e => { if (e.target !== lane && !e.target.classList.contains('tgrid')) return; const t = timeAt(e.clientX); addBlock(r, snap(t - 1), snap(t + 1)); });
       const empty = !tl.blocks.some(x => x.row === r);
-      a.append(el('div', { class: 'trow' }, el('div', { class: 'trlbl' }, `Row ${r + 1}`, empty && tl.rows > 1 ? el('button', { class: 'trdel', title: 'Remove this empty row', 'aria-label': `Remove row ${r + 1}`, onclick: () => mut(t => { t.rows--; for (const b of t.blocks) if (b.row > r) b.row--; }) }, '×') : null), lane));
+      a.append(el('div', { class: 'trow' }, el('div', { class: 'trlbl' },
+        el('span', { class: 'trnum' }, `Row ${r + 1}`, empty && tl.rows > 1 ? el('button', { class: 'trdel', title: 'Remove this empty row', 'aria-label': `Remove row ${r + 1}`, onclick: () => mut(t => { t.rows--; t.rowNames.splice(r, 1); for (const b of t.blocks) if (b.row > r) b.row--; }) }, '×') : null),
+        rowNameIn(r)), lane));
     }
-    a.append(el('div', { class: 'trow foot' }, el('div', { class: 'trlbl' }, tl.rows < 12 ? el('button', { class: 'tbtn small', onclick: () => mut(t => { t.rows++; }) }, '+ Row') : null), el('div', { class: 'trlane hint' }, 'Double-click an empty spot on a row to add a block there. Drag a block to move it, or drag its edges to change its start and end.')));
+    a.append(el('div', { class: 'trow foot' }, el('div', { class: 'trlbl' }, tl.rows < 12 ? el('button', { class: 'tbtn small', onclick: () => { mut(t => { t.rows++; }); const ins = area().querySelectorAll('.trname'); if (ins.length) ins[ins.length - 1].focus(); } }, '+ Row') : null), el('div', { class: 'trlane hint' }, 'Double-click an empty spot on a row to add a block there. Drag a block to move it, or drag its edges to change its start and end.')));
     // playhead while a simulation runs
     const ph = el('div', { class: 'tplay', id: 'tplay', 'aria-hidden': 'true' }, el('span', {}));
     a.append(ph);
     markRun(runInfo);
     if (keep) { const e = a.querySelector(`.tblk[data-b="${keep}"]`); if (e) e.focus(); }
+  }
+  // the row's subsystem name: asked for in an empty box until the student names it
+  function rowNameIn(r) {
+    const i = el('input', { type: 'text', class: 'trname' + (tl.rowNames[r] ? '' : ' ask'), value: tl.rowNames[r] || '', maxlength: 20, spellcheck: 'false',
+      placeholder: 'Subsystem?', 'aria-label': `Row ${r + 1}: subsystem name`, title: 'Name the part of the robot this row drives, such as DRIVE, ARM or PUSHER' });
+    i.addEventListener('input', () => { const c = G.cleanName(i.value); if (c !== i.value) { const p = i.selectionStart; i.value = c; i.setSelectionRange(p, p); } i.classList.toggle('ask', !i.value); });
+    i.addEventListener('change', () => { const c = G.cleanName(i.value, true).slice(0, 20); i.value = c; mut(t => { t.rowNames[r] = c; }); });
+    i.addEventListener('keydown', e => { if (e.key === 'Enter') i.blur(); });
+    return i;
   }
   function condBadges(b) {
     const out = [];
@@ -8850,7 +8875,8 @@ void loop() {
   // The accessible name starts with the text the block shows, in the same order, then the details
   function blockLabel(b, stat) {
     const shown = [b.name, TG.outWord(b), b.start.conds.length ? 'waits' : '', b.halt.conds.length ? 'halts' : '', stat || ''].filter(Boolean).join(' ');
-    let s = `${shown}. From ${TG.fmt(b.t0)} s to ${TG.fmt(b.t1)} s, row ${b.row + 1}.`;
+    const sub = TG.rowName(tl, b.row);
+    let s = `${shown}. From ${TG.fmt(b.t0)} s to ${TG.fmt(b.t1)} s, row ${b.row + 1}${sub ? ', ' + sub : ''}.`;
     if (b.start.conds.length) s += ` Waits for ${TG.descList(tl, b.start)}.`;
     if (b.halt.conds.length) s += ` Halts when ${TG.descList(tl, b.halt)}.`;
     return s;
@@ -9585,7 +9611,8 @@ void loop() {
     },
     {
       title: 'Add a block',
-      body: '<p>A fresh, empty timeline is open for the tour. The timeline that was open before is saved, and <b>Restore previous timeline</b> in the ⋯ menu brings it back.</p>',
+      body: `<p>A fresh, empty timeline is open for the tour. The timeline that was open before is saved, and <b>Restore previous timeline</b> in the ⋯ menu brings it back.</p>
+        <p>Each row stands for one <b>subsystem</b> of the robot, such as DRIVE or ARM. The box under each row number asks for its name. Naming rows keeps the timeline readable, and the names appear in the code.</p>`,
       task: 'Click <b>+ Block</b> in the toolbar.',
       auto: true,
       enter() { H.board('hide'); H.setPage('timeline'); buildTimelineTour(); },
