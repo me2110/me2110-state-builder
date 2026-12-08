@@ -86,10 +86,11 @@
       }
       if (b.halt.conds.length && b.start.conds.length && JSON.stringify(b.halt.conds) === JSON.stringify(b.start.conds)) add('warn', `${b.name} has the same start and halt conditions, so it halts as soon as it starts.`, ref);
     }
-    // one output, one block at a time
+    // one output, one block at a time. Blocks for different modes (start conditions on one saved
+    // reading that can never both be true) may share an output at the same time: only one of them runs.
     for (const o of OUTS) {
       const bs = tl.blocks.filter(b => b.o === o).sort((a, c) => a.t0 - c.t0);
-      for (let i = 1; i < bs.length; i++) if (bs[i].t0 < bs[i - 1].t1 - 1e-9) add('error', `${bs[i - 1].name} and ${bs[i].name} both drive ${OUT_LABEL[o]} from ${fmt(bs[i].t0)} s to ${fmt(Math.min(bs[i].t1, bs[i - 1].t1))} s. Move one so they do not overlap.`, 'b:' + bs[i].id);
+      for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) if (bs[j].t0 < bs[i].t1 - 1e-9 && !exclusive(bs[i], bs[j])) add('error', `${bs[i].name} and ${bs[j].name} both drive ${OUT_LABEL[o]} from ${fmt(bs[j].t0)} s to ${fmt(Math.min(bs[j].t1, bs[i].t1))} s. Move one so they do not overlap, or make them run in different modes with a saved reading.`, 'b:' + bs[j].id);
     }
     const vn = new Set();
     for (const v of tl.pre) {
@@ -107,6 +108,21 @@
     if (nw > 16) add('warn', `Telemetry watches ${nw} machines and readings, but the library streams 16. The first 16 appear in the Logic Sandbox Hardware view.`, 'p');
     return out;
   }
+  // ------------------------------------------------------------------ modes
+  // A start condition on a saved reading, as the whole numbers it allows: [low, high], or { not: v }
+  function range(c) {
+    const v = Math.round(+c.val || 0), I = Infinity;
+    return { '==': [v, v], '<': [-I, v - 1], '<=': [-I, v], '>': [v + 1, I], '>=': [v, I], '!=': { not: v } }[c.op] || [-I, I];
+  }
+  function apart(a, b) {
+    if (a.not !== undefined || b.not !== undefined) { const n = a.not !== undefined ? a : b, o = n === a ? b : a; return o.not === undefined && o[0] === n.not && o[1] === n.not; }
+    return a[1] < b[0] || b[1] < a[0];
+  }
+  // the saved-reading conditions a block must meet before it can start (only when its start conditions are all required)
+  const gates = b => (b.start.join === 'or' && b.start.conds.length > 1) ? [] : b.start.conds.filter(c => c.k === 'var');
+  function exclusive(a, b) { return gates(a).some(x => gates(b).some(y => x.v === y.v && apart(range(x), range(y)))); }
+  // the mode a block runs in, as text for its badge: "rewind == 1", or null when it runs in every mode
+  function modeText(tl, b) { const g = gates(b); return g.length ? g.map(c => descCond(tl, c)).join(' and ') : null; }
   function sharedOutputs(tl) { return OUTS.filter(o => tl.blocks.filter(b => b.o === o).length > 1); }
 
   // ------------------------------------------------------------------ conversion to a State Builder project
@@ -238,13 +254,14 @@
         { name: 'PUSH', o: 'D1', row: 2, t0: 6, t1: 9, start: [{ k: 'button', n: 4, is: 'closed' }] },
       ],
     }),
-    example('Pick a plan before the match', 'Switch 6 is set during setup. Its reading is saved when the track closes, and each plan runs only when the saved reading matches.', {
-      pre: [['plan', 'b6']],
-      rowNames: ['DRIVE', 'DRIVE', 'FLAG'],
+    example('Normal match or rewind', 'One sketch, two modes. Switch 6 is read the moment the track closes: open runs the normal match, closed runs REWIND, which winds the spool back in until its home switch (switch 5) closes. Rewind after a run by closing switch 6 and closing the track again, with no new upload.', {
+      pre: [['rewind', 'b6']],
+      rowNames: ['DRIVE', 'SPOOL', 'SPOOL_REWIND'],
       blocks: [
-        { name: 'PLAN_A_DRIVE', o: 'M1', row: 0, t0: 0.5, t1: 5, spd: 220, start: [{ k: 'var', v: 'plan', op: '==', val: 0 }] },
-        { name: 'PLAN_B_DRIVE', o: 'M1', row: 1, t0: 5.5, t1: 9, dir: 'rev', spd: 180, start: [{ k: 'var', v: 'plan', op: '==', val: 1 }] },
-        { name: 'FLAG_UP', o: 'D2', row: 2, t0: 30, t1: 40 },
+        { name: 'DRIVE_OUT', o: 'M1', row: 0, t0: 0.5, t1: 4.5, spd: 220, start: [{ k: 'var', v: 'rewind', op: '==', val: 0 }] },
+        { name: 'SPOOL_OUT', o: 'M2', row: 1, t0: 5, t1: 9, spd: 180, start: [{ k: 'var', v: 'rewind', op: '==', val: 0 }] },
+        { name: 'DRIVE_BACK', o: 'M1', row: 0, t0: 10, t1: 14, dir: 'rev', spd: 200, start: [{ k: 'var', v: 'rewind', op: '==', val: 0 }] },
+        { name: 'REWIND', o: 'M2', row: 2, t0: 0, t1: 15, dir: 'rev', spd: 180, start: [{ k: 'var', v: 'rewind', op: '==', val: 1 }], halt: [{ k: 'button', n: 5, is: 'closed' }] },
       ],
     }),
   ];
@@ -252,7 +269,7 @@
   root.SandboxTimelineGen = {
     MATCH_S, OUTS, OUT_LABEL, OUT_MACHINE, PRE_SRC, PRE_LABEL, EXAMPLES,
     nid, bump, clone, newTimeline, newBlock, newPre, normalize, defaultName,
-    outWord, descCond, descList, rowName, validate, sharedOutputs, toProject, blockMeta,
+    outWord, descCond, descList, rowName, exclusive, modeText, gates, validate, sharedOutputs, toProject, blockMeta,
     withTimeline, readTimeline, fromJson, r2, fmt,
   };
 })();

@@ -16,7 +16,7 @@ Current version: **v0.1 preview**. See [docs/CHANGELOG.md](docs/CHANGELOG.md).
 - A block can **wait** for a switch or sensor before it starts. It never runs outside its time window: if the condition is still false at the block's end, the block is **skipped**.
 - A block can **halt** for good when a switch or sensor says so. To run the same output again, add another block later.
 - **Before the match** saves switch or sensor readings the moment the track closes, so blocks can follow a plan picked during setup. All outputs stay off until the track closes.
-- Two blocks on the same output cannot overlap.
+- Two blocks on the same output cannot overlap, unless they run in different modes: start conditions on one saved reading that can never both be true. The **Normal match or rewind** example uses this to wind a spool back in after a run, with no new upload.
 - Telemetry and competition mode are always on in Timeline sketches.
 - **Simulate** runs the timeline in real time, with a speed setting on the board. A playhead crosses the timeline, and each block shows waiting, running, done, halted or skipped.
 

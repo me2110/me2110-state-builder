@@ -1167,10 +1167,12 @@ body.tdragging, body.tdragging .tblk { cursor: grabbing; }
 .tblk .tbody { position: relative; flex: 1; min-width: 0; padding: 5px 10px; display: flex; flex-direction: column; justify-content: flex-start; gap: 1px; line-height: 15px; overflow: hidden; pointer-events: none; }
 .tblk b { font-size: 12px; letter-spacing: .3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tsub { font-size: 11px; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tbadges { display: flex; gap: 4px; margin-top: 2px; }
+.tbadges { display: flex; gap: 4px; margin-top: 2px; min-width: 0; overflow: hidden; }
+.tbadge { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
 .tbadges:empty { display: none; }
 .tbadge { font-size: 10px; line-height: 14px; padding: 0 5px; border-radius: 4px; font-weight: 650; letter-spacing: .3px; }
 .tbadge.st { background: #c9ecd2; color: #0d3b1e; }
+.tbadge.md { background: #e9eff6; color: #001c38; font-family: var(--mono); font-weight: 600; letter-spacing: 0; }
 .tbadge.ht { background: #ffdad6; color: #410002; }
 .th { position: absolute; top: 0; bottom: 0; width: 8px; cursor: ew-resize; z-index: 2; }
 .th.l { left: 0; } .th.r { right: 0; }
@@ -1416,7 +1418,7 @@ body.src-timeline #codewin .bside { display: none !important; }
     <li>Match time starts at 0 s when the track closes and ends at 40 s. Every output is off before the track closes, as the competition rules require. <b>Before the match</b> can save switch or sensor readings at the moment the track closes, so blocks can pick a plan set during setup.</li>
     <li>A block never runs outside its time window. With a start condition it waits inside the window. If the condition is still false at the block's end, the block is <b>skipped</b>.</li>
     <li>A halt condition stops the block for good. To run the same output again, add another block later on the timeline.</li>
-    <li>Two blocks on the same output cannot overlap in time.</li>
+    <li>Two blocks on the same output cannot overlap in time, unless they run in different modes. A mode is a start condition on a saved reading, such as <code>rewind == 0</code> for the normal match and <code>rewind == 1</code> for winding a spool back in. The <b>Normal match or rewind</b> example shows how.</li>
   </ul>
   <h3>Testing</h3>
   <ul>
@@ -5024,10 +5026,11 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
       }
       if (b.halt.conds.length && b.start.conds.length && JSON.stringify(b.halt.conds) === JSON.stringify(b.start.conds)) add('warn', `${b.name} has the same start and halt conditions, so it halts as soon as it starts.`, ref);
     }
-    // one output, one block at a time
+    // one output, one block at a time. Blocks for different modes (start conditions on one saved
+    // reading that can never both be true) may share an output at the same time: only one of them runs.
     for (const o of OUTS) {
       const bs = tl.blocks.filter(b => b.o === o).sort((a, c) => a.t0 - c.t0);
-      for (let i = 1; i < bs.length; i++) if (bs[i].t0 < bs[i - 1].t1 - 1e-9) add('error', `${bs[i - 1].name} and ${bs[i].name} both drive ${OUT_LABEL[o]} from ${fmt(bs[i].t0)} s to ${fmt(Math.min(bs[i].t1, bs[i - 1].t1))} s. Move one so they do not overlap.`, 'b:' + bs[i].id);
+      for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) if (bs[j].t0 < bs[i].t1 - 1e-9 && !exclusive(bs[i], bs[j])) add('error', `${bs[i].name} and ${bs[j].name} both drive ${OUT_LABEL[o]} from ${fmt(bs[j].t0)} s to ${fmt(Math.min(bs[j].t1, bs[i].t1))} s. Move one so they do not overlap, or make them run in different modes with a saved reading.`, 'b:' + bs[j].id);
     }
     const vn = new Set();
     for (const v of tl.pre) {
@@ -5045,6 +5048,21 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
     if (nw > 16) add('warn', `Telemetry watches ${nw} machines and readings, but the library streams 16. The first 16 appear in the Logic Sandbox Hardware view.`, 'p');
     return out;
   }
+  // ------------------------------------------------------------------ modes
+  // A start condition on a saved reading, as the whole numbers it allows: [low, high], or { not: v }
+  function range(c) {
+    const v = Math.round(+c.val || 0), I = Infinity;
+    return { '==': [v, v], '<': [-I, v - 1], '<=': [-I, v], '>': [v + 1, I], '>=': [v, I], '!=': { not: v } }[c.op] || [-I, I];
+  }
+  function apart(a, b) {
+    if (a.not !== undefined || b.not !== undefined) { const n = a.not !== undefined ? a : b, o = n === a ? b : a; return o.not === undefined && o[0] === n.not && o[1] === n.not; }
+    return a[1] < b[0] || b[1] < a[0];
+  }
+  // the saved-reading conditions a block must meet before it can start (only when its start conditions are all required)
+  const gates = b => (b.start.join === 'or' && b.start.conds.length > 1) ? [] : b.start.conds.filter(c => c.k === 'var');
+  function exclusive(a, b) { return gates(a).some(x => gates(b).some(y => x.v === y.v && apart(range(x), range(y)))); }
+  // the mode a block runs in, as text for its badge: "rewind == 1", or null when it runs in every mode
+  function modeText(tl, b) { const g = gates(b); return g.length ? g.map(c => descCond(tl, c)).join(' and ') : null; }
   function sharedOutputs(tl) { return OUTS.filter(o => tl.blocks.filter(b => b.o === o).length > 1); }
 
   // ------------------------------------------------------------------ conversion to a State Builder project
@@ -5176,13 +5194,14 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
         { name: 'PUSH', o: 'D1', row: 2, t0: 6, t1: 9, start: [{ k: 'button', n: 4, is: 'closed' }] },
       ],
     }),
-    example('Pick a plan before the match', 'Switch 6 is set during setup. Its reading is saved when the track closes, and each plan runs only when the saved reading matches.', {
-      pre: [['plan', 'b6']],
-      rowNames: ['DRIVE', 'DRIVE', 'FLAG'],
+    example('Normal match or rewind', 'One sketch, two modes. Switch 6 is read the moment the track closes: open runs the normal match, closed runs REWIND, which winds the spool back in until its home switch (switch 5) closes. Rewind after a run by closing switch 6 and closing the track again, with no new upload.', {
+      pre: [['rewind', 'b6']],
+      rowNames: ['DRIVE', 'SPOOL', 'SPOOL_REWIND'],
       blocks: [
-        { name: 'PLAN_A_DRIVE', o: 'M1', row: 0, t0: 0.5, t1: 5, spd: 220, start: [{ k: 'var', v: 'plan', op: '==', val: 0 }] },
-        { name: 'PLAN_B_DRIVE', o: 'M1', row: 1, t0: 5.5, t1: 9, dir: 'rev', spd: 180, start: [{ k: 'var', v: 'plan', op: '==', val: 1 }] },
-        { name: 'FLAG_UP', o: 'D2', row: 2, t0: 30, t1: 40 },
+        { name: 'DRIVE_OUT', o: 'M1', row: 0, t0: 0.5, t1: 4.5, spd: 220, start: [{ k: 'var', v: 'rewind', op: '==', val: 0 }] },
+        { name: 'SPOOL_OUT', o: 'M2', row: 1, t0: 5, t1: 9, spd: 180, start: [{ k: 'var', v: 'rewind', op: '==', val: 0 }] },
+        { name: 'DRIVE_BACK', o: 'M1', row: 0, t0: 10, t1: 14, dir: 'rev', spd: 200, start: [{ k: 'var', v: 'rewind', op: '==', val: 0 }] },
+        { name: 'REWIND', o: 'M2', row: 2, t0: 0, t1: 15, dir: 'rev', spd: 180, start: [{ k: 'var', v: 'rewind', op: '==', val: 1 }], halt: [{ k: 'button', n: 5, is: 'closed' }] },
       ],
     }),
   ];
@@ -5190,7 +5209,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
   root.SandboxTimelineGen = {
     MATCH_S, OUTS, OUT_LABEL, OUT_MACHINE, PRE_SRC, PRE_LABEL, EXAMPLES,
     nid, bump, clone, newTimeline, newBlock, newPre, normalize, defaultName,
-    outWord, descCond, descList, rowName, validate, sharedOutputs, toProject, blockMeta,
+    outWord, descCond, descList, rowName, exclusive, modeText, gates, validate, sharedOutputs, toProject, blockMeta,
     withTimeline, readTimeline, fromJson, r2, fmt,
   };
 })();
@@ -8870,13 +8889,16 @@ void loop() {
   }
   function condBadges(b) {
     const out = [];
-    if (b.start.conds.length) out.push(el('span', { class: 'tbadge st', title: 'Waits for: ' + TG.descList(tl, b.start) }, 'waits'));
+    const mode = TG.modeText(tl, b), other = b.start.conds.length > TG.gates(b).length;
+    if (mode) out.push(el('span', { class: 'tbadge md', title: 'Runs only when ' + mode }, 'if ' + mode));
+    if (other) out.push(el('span', { class: 'tbadge st', title: 'Waits for: ' + TG.descList(tl, b.start) }, 'waits'));
     if (b.halt.conds.length) out.push(el('span', { class: 'tbadge ht', title: 'Halts when: ' + TG.descList(tl, b.halt) }, 'halts'));
     return out;
   }
   // The accessible name starts with the text the block shows, in the same order, then the details
   function blockLabel(b, stat) {
-    const shown = [b.name, TG.outWord(b), b.start.conds.length ? 'waits' : '', b.halt.conds.length ? 'halts' : '', stat || ''].filter(Boolean).join(' ');
+    const mode = TG.modeText(tl, b), other = b.start.conds.length > TG.gates(b).length;
+    const shown = [b.name, TG.outWord(b), mode ? 'if ' + mode : '', other ? 'waits' : '', b.halt.conds.length ? 'halts' : '', stat || ''].filter(Boolean).join(' ');
     const sub = TG.rowName(tl, b.row);
     let s = `${shown}. From ${TG.fmt(b.t0)} s to ${TG.fmt(b.t1)} s, row ${b.row + 1}${sub ? ', ' + sub : ''}.`;
     if (b.start.conds.length) s += ` Waits for ${TG.descList(tl, b.start)}.`;

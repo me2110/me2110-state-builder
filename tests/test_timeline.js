@@ -76,14 +76,23 @@ console.log('\n===== Start condition waits inside the window; halt is permanent'
   ok(m1.length === 1, 'a halted block stays off when the halt condition clears');
 }
 
-console.log('\n===== Saved reading picks the plan');
+console.log('\n===== Normal match or rewind');
 {
   const tl = TG.EXAMPLES[2];
-  const a = run(tl, [], { buttons: { 6: false } }), b = run(tl, [], { buttons: { 6: true } });
-  ok(spans(a, 'M1').length === 1 && near(spans(a, 'M1')[0][0], 0.5), 'switch 6 open: plan A drives forward');
-  ok(spans(b, 'M1').length === 1 && near(spans(b, 'M1')[0][0], 5.5), 'switch 6 closed: plan B drives in reverse: ' + JSON.stringify(spans(b, 'M1')));
-  ok(spans(a, 'D2').length === 1 && near(spans(a, 'D2')[0][0], 30), 'FLAG_UP runs 30 to 40 s');
-  const dir = b.sim.tl.sig.M1 || []; ok(dir.some(e => e[1] < 0), 'plan B runs Motor 1 in reverse');
+  ok(!TG.validate(tl).some(x => x.sev === 'error'), 'REWIND may overlap SPOOL_OUT on Motor 2: they run in different modes');
+  const a = run(tl, [], { buttons: { 6: false } });
+  ok(JSON.stringify(spans(a, 'M1')) === '[[0.51,4.51],[10.01,14.01]]' && JSON.stringify(spans(a, 'M2')) === '[[5.01,9.01]]', 'switch 6 open: the normal match runs: M1 ' + JSON.stringify(spans(a, 'M1')) + ' M2 ' + JSON.stringify(spans(a, 'M2')));
+  const b = run(tl, [{ ref: 'match', t: 6, input: 'B5', action: 'on' }], { buttons: { 6: true } });
+  ok(spans(b, 'M1').length === 0, 'switch 6 closed: the robot does not drive');
+  const m2 = spans(b, 'M2');
+  ok(m2.length === 1 && near(m2[0][0], 0) && near(m2[0][1], 6) && (b.sim.tl.sig.M2 || []).some(e => e[1] < 0), 'switch 6 closed: REWIND reverses Motor 2 until the home switch closes: ' + JSON.stringify(m2));
+  // switch 6 changed during the match does not change the mode
+  const c = run(tl, [{ ref: 'match', t: 1, input: 'B6', action: 'on' }], { buttons: { 6: false } });
+  ok(spans(c, 'M1').length === 2, 'the mode is read once, when the track closes');
+  // modes that can overlap are still flagged
+  const t2 = TG.clone(tl); t2.blocks.find(x => x.name === 'REWIND').start.conds[0].op = '>=';
+  t2.blocks.find(x => x.name === 'REWIND').start.conds[0].val = 0;
+  ok(TG.validate(t2).some(x => x.sev === 'error' && /both drive Motor 2/.test(x.msg)), 'rewind >= 0 can be true with rewind == 0, so the overlap is an error');
 }
 
 console.log('\n===== Outputs stay off before the track closes');

@@ -10,6 +10,7 @@ The State Builder moves out of the ME2110 Logic Sandbox into its own app, with a
 - Halt conditions: a block stops for good when switches or sensors say so.
 - Before the match: switch or sensor readings saved the moment the track closes, for blocks to check. Every output stays off until the track closes.
 - Each row stands for a subsystem. An empty, highlighted box under each row number asks for its name, such as DRIVE or ARM. The names appear in the code's header and state notes.
+- Modes: blocks whose start conditions on one saved reading can never both be true, such as `rewind == 0` and `rewind == 1`, may drive the same output at the same time, because only one of them runs. Their blocks show the mode as a badge, such as `if rewind == 1`. The **Normal match or rewind** example winds a spool back in after a run without a new upload.
 - Checks: overlapping blocks on one output, blocks past 40 s, duplicate names, deleted readings.
 - Simulate runs the timeline in real time with a speed setting. A playhead shows match time, and each block shows waiting, running, done, halted or skipped.
 - Each block becomes one state machine (WAIT, RUN, DONE, HALTED, SKIPPED). Blocks that share an output share it through an output machine. Telemetry and competition mode are always on.

@@ -156,13 +156,16 @@
   }
   function condBadges(b) {
     const out = [];
-    if (b.start.conds.length) out.push(el('span', { class: 'tbadge st', title: 'Waits for: ' + TG.descList(tl, b.start) }, 'waits'));
+    const mode = TG.modeText(tl, b), other = b.start.conds.length > TG.gates(b).length;
+    if (mode) out.push(el('span', { class: 'tbadge md', title: 'Runs only when ' + mode }, 'if ' + mode));
+    if (other) out.push(el('span', { class: 'tbadge st', title: 'Waits for: ' + TG.descList(tl, b.start) }, 'waits'));
     if (b.halt.conds.length) out.push(el('span', { class: 'tbadge ht', title: 'Halts when: ' + TG.descList(tl, b.halt) }, 'halts'));
     return out;
   }
   // The accessible name starts with the text the block shows, in the same order, then the details
   function blockLabel(b, stat) {
-    const shown = [b.name, TG.outWord(b), b.start.conds.length ? 'waits' : '', b.halt.conds.length ? 'halts' : '', stat || ''].filter(Boolean).join(' ');
+    const mode = TG.modeText(tl, b), other = b.start.conds.length > TG.gates(b).length;
+    const shown = [b.name, TG.outWord(b), mode ? 'if ' + mode : '', other ? 'waits' : '', b.halt.conds.length ? 'halts' : '', stat || ''].filter(Boolean).join(' ');
     const sub = TG.rowName(tl, b.row);
     let s = `${shown}. From ${TG.fmt(b.t0)} s to ${TG.fmt(b.t1)} s, row ${b.row + 1}${sub ? ', ' + sub : ''}.`;
     if (b.start.conds.length) s += ` Waits for ${TG.descList(tl, b.start)}.`;

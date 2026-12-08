@@ -1167,10 +1167,12 @@ body.tdragging, body.tdragging .tblk { cursor: grabbing; }
 .tblk .tbody { position: relative; flex: 1; min-width: 0; padding: 5px 10px; display: flex; flex-direction: column; justify-content: flex-start; gap: 1px; line-height: 15px; overflow: hidden; pointer-events: none; }
 .tblk b { font-size: 12px; letter-spacing: .3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tsub { font-size: 11px; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tbadges { display: flex; gap: 4px; margin-top: 2px; }
+.tbadges { display: flex; gap: 4px; margin-top: 2px; min-width: 0; overflow: hidden; }
+.tbadge { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
 .tbadges:empty { display: none; }
 .tbadge { font-size: 10px; line-height: 14px; padding: 0 5px; border-radius: 4px; font-weight: 650; letter-spacing: .3px; }
 .tbadge.st { background: #c9ecd2; color: #0d3b1e; }
+.tbadge.md { background: #e9eff6; color: #001c38; font-family: var(--mono); font-weight: 600; letter-spacing: 0; }
 .tbadge.ht { background: #ffdad6; color: #410002; }
 .th { position: absolute; top: 0; bottom: 0; width: 8px; cursor: ew-resize; z-index: 2; }
 .th.l { left: 0; } .th.r { right: 0; }
@@ -1416,7 +1418,7 @@ body.src-timeline #codewin .bside { display: none !important; }
     <li>Match time starts at 0 s when the track closes and ends at 40 s. Every output is off before the track closes, as the competition rules require. <b>Before the match</b> can save switch or sensor readings at the moment the track closes, so blocks can pick a plan set during setup.</li>
     <li>A block never runs outside its time window. With a start condition it waits inside the window. If the condition is still false at the block's end, the block is <b>skipped</b>.</li>
     <li>A halt condition stops the block for good. To run the same output again, add another block later on the timeline.</li>
-    <li>Two blocks on the same output cannot overlap in time.</li>
+    <li>Two blocks on the same output cannot overlap in time, unless they run in different modes. A mode is a start condition on a saved reading, such as <code>rewind == 0</code> for the normal match and <code>rewind == 1</code> for winding a spool back in. The <b>Normal match or rewind</b> example shows how.</li>
   </ul>
   <h3>Testing</h3>
   <ul>
