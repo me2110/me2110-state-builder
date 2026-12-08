@@ -1436,7 +1436,7 @@
   // ------------------------------------------------------------------ hand-off to the Logic Sandbox
   // Both apps live on me2110.github.io, so they share browser storage: the sketch waits there for the
   // sandbox tab to pick it up. It also goes to the clipboard, for a sandbox opened some other way.
-  const SANDBOX_URL = 'https://me2110.github.io/me2110-logic-sandbox/dist/logic-sandbox.html';
+  const SANDBOX_URL = 'https://me2110.github.io/me2110-logic-sandbox/';
   async function openInSandbox(code, what) {
     const errs = code ? [] : nowErrors();
     const text = code || fullSketch();

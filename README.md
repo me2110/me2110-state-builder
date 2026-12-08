@@ -4,7 +4,7 @@ Build an ME2110 robot program without typing code, then test it on a virtual ME2
 
 **Open it:** [me2110.github.io/me2110-state-builder](https://me2110.github.io/me2110-state-builder/)
 
-To edit code by hand, run the full analysis on a pasted sketch, or watch a real Teensy live over USB, use the [ME2110 Logic Sandbox](https://me2110.github.io/me2110-logic-sandbox/dist/logic-sandbox.html). **Open in Logic Sandbox** sends the current sketch there in a new tab.
+To edit code by hand, run the full analysis on a pasted sketch, or watch a real Teensy live over USB, use the [ME2110 Logic Sandbox](https://me2110.github.io/me2110-logic-sandbox/). **Open in Logic Sandbox** sends the current sketch there in a new tab.
 
 Current version: **v0.1 preview**. See [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
