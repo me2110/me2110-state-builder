@@ -1,0 +1,32 @@
+# Changelog
+
+## v0.1 preview (December 2026)
+
+The State Builder moves out of the ME2110 Logic Sandbox into its own app, with a new Timeline mode. Up to sandbox v0.5 it was a page of the sandbox: see the [Logic Sandbox changelog](https://github.com/me2110/me2110-logic-sandbox/blob/main/docs/CHANGELOG.md) for its history.
+
+### Timeline mode (new, opens first)
+- The 40 s match as rows of blocks, like a video editor. Each block runs one output with fixed settings, on at its start and off at its end. Blocks move and resize by dragging or with the keyboard. A block dropped on another block in its row moves to the nearest row with room.
+- Start conditions: a block waits for switches or sensors inside its time window, and is skipped if they are still false at its end.
+- Halt conditions: a block stops for good when switches or sensors say so.
+- Before the match: switch or sensor readings saved the moment the track closes, for blocks to check. Every output stays off until the track closes.
+- Checks: overlapping blocks on one output, blocks past 40 s, duplicate names, deleted readings.
+- Simulate runs the timeline in real time with a speed setting. A playhead shows match time, and each block shows waiting, running, done, halted or skipped.
+- Each block becomes one state machine (WAIT, RUN, DONE, HALTED, SKIPPED). Blocks that share an output share it through an output machine. Telemetry and competition mode are always on.
+- See as a state machine, or Open as a State Builder diagram, opens the timeline in State Builder mode.
+- Three examples, and a timeline saved in the sketch or as a .json file reopens.
+
+### State Builder mode
+- New condition: **Match time**, the time since the track closed.
+- New value source for Set variable: a switch (1 closed, 0 open).
+- Quick Match, Stress tests and the Analysis page as before. No Hardware tab: the Logic Sandbox has it.
+
+### Code
+- The code is read only and opens in a movable, resizable window. Clicking a line finds its block, state or arrow. Selecting a block marks its lines.
+- Open in Logic Sandbox, in the toolbars and the code window, sends the sketch to the Logic Sandbox in a new tab. A prominent Logic Sandbox link sits in the top bar.
+
+### Tours
+- A short Timeline tour and the State Builder tour from the sandbox. Each opens the first time its mode opens, and the Tour button reopens the one for the mode on screen.
+- The State Builder tour ends with the code window and the Logic Sandbox instead of the old Code page.
+
+### Learn
+- The same files as the Logic Sandbox. Example sketches open in the Logic Sandbox. A test fails when the two copies drift.

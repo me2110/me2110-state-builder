@@ -1,0 +1,12 @@
+{
+  "name": "me2110-state-builder",
+  "version": "0.1.0-preview",
+  "description": "Build ME2110 Teensy 4.1 sketches without code: a 40 s match timeline or state machines, simulated on a virtual driver board",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "build": "node build.js",
+    "test": "node tests/test_compile.js && node tests/test_builder.js && node tests/test_timeline.js && node tests/test_learn.js && node tests/test_proto.js && node tests/test_learn_sync.js",
+    "report": "node tests/test_checks.js"
+  }
+}
