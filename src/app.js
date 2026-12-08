@@ -1515,15 +1515,25 @@
   function markTimeline() {
     if (isB()) return;
     const sim = app.sim;
-    if (!sim || !app.live || app.dirty) { lastTlInfo = null; TL.markRun(null); return; }
-    const m = [...(sim.tl.matches || [])].reverse().find(mm => sim.now >= mm.start);
-    const t = m && sim.now <= m.end + 2 * S ? (sim.now - m.start) / S : null;
+    if (!sim || !app.live) { lastTlInfo = null; TL.markRun(null); return; }
+    // Match time starts when the track closes: by Start Match, or by the track switch on the board.
+    // The marker always shows while simulating: at 0 s until the track closes, held at the end once it opens.
+    // Contact bounce: only a change that holds for 50 ms counts, so bounce never restarts the clock.
+    const closed = !!sim.buttons[1], raw = sim.tl.inp.TRACK || [], tr = [];
+    raw.forEach((e, i) => { const next = i + 1 < raw.length ? raw[i + 1][0] : Infinity; if (next - e[0] >= 50 * MS && (!tr.length || !!tr[tr.length - 1][1] !== !!e[1])) tr.push(e); });
+    let start = null, stop = null;
+    for (const e of tr) { if (e[1] && e[0] > 0) { start = e[0]; stop = null; } else if (!e[1] && start !== null) stop = e[0]; }
+    if (start !== null && !closed && stop === null) stop = sim.now;
+    let t, label = null;
+    if (start === null) { t = 0; label = 'waiting for track'; }
+    else if (closed) t = (sim.now - start) / S;
+    else { t = Math.min(TG.MATCH_S, (stop - start) / S); label = 'track open'; }
     const status = {};
-    if (t !== null && sim.stateNow) {
+    if (start !== null && (closed || sim.now - stop < 2 * S) && sim.stateNow && !app.dirty) {
       const meta = TL.meta();
       for (const id in meta) { const v = sim.stateNow[meta[id].stateVar]; if (v !== undefined) status[id] = meta[id].states[v]; }
     }
-    lastTlInfo = { t, status };
+    lastTlInfo = { t, status, label };
     TL.markRun(lastTlInfo);
   }
   let lastTlInfo = null;

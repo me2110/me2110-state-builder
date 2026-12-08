@@ -435,7 +435,8 @@
           const lr = lane.getBoundingClientRect(), ar = a.getBoundingClientRect();
           ph.style.display = 'block';
           ph.style.left = (lr.left - ar.left + a.scrollLeft + Math.min(MATCH, info.t) / MATCH * lr.width) + 'px';
-          ph.firstChild.textContent = info.t > MATCH ? 'match over' : TG.fmt(Math.floor(info.t * 10) / 10) + ' s';
+          ph.firstChild.textContent = info.label || (info.t > MATCH ? 'match over' : TG.fmt(Math.floor(info.t * 10) / 10) + ' s');
+          ph.classList.toggle('idle', !!info.label);
         }
       } else ph.style.display = 'none';
     }

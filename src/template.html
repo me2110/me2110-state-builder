@@ -1190,6 +1190,8 @@ body.tdragging, body.tdragging .tblk { cursor: grabbing; }
 .tblk.s-done .tstat, .tblk.s-skip .tstat { background: #46474a; }
 .tblk.s-skip b { text-decoration: line-through; }
 .tplay { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #c0392b; display: none; pointer-events: none; z-index: 3; }
+.tplay.idle { background: #7a8590; }
+.tplay.idle span { background: #5a616c; }
 .tplay span { position: absolute; top: 4px; left: 4px; background: #c0392b; color: #fff; font-size: 10.5px; font-weight: 600; padding: 0 5px; border-radius: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .tblk.s-run { box-shadow: 0 0 0 3px #3fbf6b; } }
 @media (max-width: 900px) {
