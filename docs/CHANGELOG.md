@@ -4,6 +4,13 @@
 
 The State Builder moves out of the ME2110 Logic Sandbox into its own app, with a new Timeline mode. Up to sandbox v0.5 it was a page of the sandbox: see the [Logic Sandbox changelog](https://github.com/me2110/me2110-logic-sandbox/blob/main/docs/CHANGELOG.md) for its history.
 
+### Robustness (December 9, 2026)
+- **Track dropouts no longer restart a timeline.** A Timeline sketch treats the track as open only after it has been open for 1 s. A loose plug mid-match pauses the outputs (competition mode, within 20 ms) and the sequence carries on with the match clock still running. Before, a 50 ms dropout sent every block back to WAIT and the robot repeated its opening moves. All Timeline examples now pass the "Track dropout mid-match" stress test. State Builder diagrams are unchanged.
+- **Saved work survives app updates.** A timeline or diagram from an older version, a hand-edited file or damaged browser storage is repaired when opened: missing lists are filled in, and blocks, arrows or conditions that cannot be used are dropped. A file that still cannot be used is refused with a message and the open work is left alone. If the work saved in the browser cannot be read at all, the starter example opens, and the saved data is kept and offered as **Download unreadable timeline** or **Download unreadable diagram** in the ⋯ menu. Before, one missing field stopped the page from loading until site data was cleared.
+- **Save diagram** downloads a `.json` file in every browser. Before, it copied text to the clipboard when the page was not running inside Claude.
+- **Names Arduino already uses are refused.** A variable or saved reading named `index`, `class`, `PI`, `HIGH`, `A0` and similar is an error in the builder and in the simulator, with a message that says to rename it. So is a variable named like something the sketch declares for a machine (`driveState`), and a machine and state that combine into a core name (`LED` and `BUILTIN`). Before, these simulated cleanly and failed in the Arduino IDE.
+- **`competitionMode(true)` called twice** is reported as a finding, and the simulator follows library v1.3.0, which ignores the repeat.
+
 ### Timeline mode (new, opens first)
 - The 40 s match as rows of blocks, like a video editor. Each block runs one output with fixed settings, on at its start and off at its end. Blocks move and resize by dragging or with the keyboard. A block dropped on another block in its row moves to the nearest row with room.
 - Start conditions: a block waits for switches or sensors inside its time window, and is skipped if they are still false at its end.

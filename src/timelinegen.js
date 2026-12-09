@@ -11,6 +11,8 @@
   const G = () => root.SandboxBuilderGen;
 
   const MATCH_S = 40;
+  // A track dropout shorter than this does not restart the timeline (see trackHeld() in the generated sketch).
+  const TRACK_HOLD_MS = 1000;
   const OUTS = ['M1', 'M2', 'D1', 'D2', 'D3', 'D4'];
   const OUT_LABEL = { M1: 'Motor 1', M2: 'Motor 2', D1: 'DO1', D2: 'DO2', D3: 'DO3', D4: 'DO4' };
   const OUT_MACHINE = { M1: 'MOTOR_1', M2: 'MOTOR_2', D1: 'DO_1', D2: 'DO_2', D3: 'DO_3', D4: 'DO_4' };
@@ -46,14 +48,56 @@
     let name = base; for (let i = 2; used.has(name); i++) name = base + i;
     return { id: nid('v'), name, src: src || 'b6' };
   }
+  // Repairs a timeline from a file, the clipboard or browser storage, so a missing or damaged part
+  // (a save from an older version, a hand-edited file) can never stop the page from loading.
+  // Fills in what is missing and drops what cannot be used. Never throws.
+  const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  const num = (x, d) => Number.isFinite(+x) && x !== null && x !== '' ? +x : d;
+  function goodCond(c) {
+    const Gx = G();
+    if (!isObj(c)) return false;
+    if (c.k === 'button') return Number.isInteger(+c.n) && +c.n >= 2 && +c.n <= 9;
+    if (c.k === 'sensor') return !!Gx.SENS[c.s] && Gx.OPS.includes(c.op);
+    if (c.k === 'var') return typeof c.v === 'string' && Gx.OPS.includes(c.op);
+    return false;
+  }
   function normalize(tl) {
     const Gx = G();
+    tl.v = 1; tl.kind = 'timeline';
+    tl.name = typeof tl.name === 'string' && tl.name.trim() ? tl.name : 'My robot';
+    const ids = new Set();
+    const uid = (o, pre) => { if (typeof o.id !== 'string' || !/^[a-z]+\d+$/.test(o.id) || ids.has(o.id)) o.id = nid(pre); ids.add(o.id); };
+    tl.pre = (Array.isArray(tl.pre) ? tl.pre : []).filter(isObj);
+    for (const v of tl.pre) { uid(v, 'v'); v.name = typeof v.name === 'string' ? v.name : 'startReading'; if (!PRE_LABEL[v.src]) v.src = 'b6'; }
+    tl.blocks = (Array.isArray(tl.blocks) ? tl.blocks : []).filter(isObj);
     tl.rows = Math.max(1, Math.min(12, tl.rows | 0 || 1));
     // each row stands for one subsystem of the robot, named by the student
     const rn = Array.isArray(tl.rowNames) ? tl.rowNames : [];
-    for (const b of tl.blocks) { b.name = Gx.cleanName(b.name, true) || 'BLOCK'; if (!b.start) b.start = { join: 'and', conds: [] }; if (!b.halt) b.halt = { join: 'or', conds: [] }; b.row = Math.max(0, b.row | 0); if (b.row >= tl.rows) tl.rows = b.row + 1; }
-    tl.rowNames = Array.from({ length: tl.rows }, (_, i) => Gx.cleanName(rn[i] || '', true).slice(0, 20));
+    const names = new Set();
+    for (const b of tl.blocks) {
+      uid(b, 'b');
+      if (!OUTS.includes(b.o)) b.o = 'M1';
+      b.dir = b.dir === 'rev' ? 'rev' : 'fwd';
+      b.spd = Math.max(0, Math.min(255, Math.round(num(b.spd, 200))));
+      b.t0 = r2(Math.max(0, num(b.t0, 0))); b.t1 = r2(num(b.t1, b.t0 + 1));
+      let name = Gx.cleanName(typeof b.name === 'string' ? b.name : '', true) || 'BLOCK';
+      if (names.has(name)) { let i = 2; while (names.has(name + '_' + i)) i++; name = name + '_' + i; }   // two blocks with one name would not compile
+      b.name = name; names.add(name);
+      for (const [key, join] of [['start', 'and'], ['halt', 'or']]) {
+        const part = isObj(b[key]) ? b[key] : {};
+        b[key] = { join: part.join === 'and' || part.join === 'or' ? part.join : join, conds: (Array.isArray(part.conds) ? part.conds : []).filter(goodCond) };
+      }
+      b.row = Math.max(0, Math.min(11, b.row | 0)); if (b.row >= tl.rows) tl.rows = b.row + 1;
+    }
+    tl.rowNames = Array.from({ length: tl.rows }, (_, i) => Gx.cleanName(typeof rn[i] === 'string' ? rn[i] : '', true).slice(0, 20));
     return tl;
+  }
+  // True when the timeline checks, converts and generates code without an exception. Anything
+  // that fails this is refused before it replaces the open timeline or reaches browser storage.
+  function usable(tl) { try { validate(tl); const p = toProject(clone(tl)); G().validate(p); G().generate(p); return true; } catch (_) { return false; } }
+  // Reads a stored or opened timeline object. Returns the repaired timeline, or null when it cannot be used.
+  function load(obj) {
+    try { if (!isObj(obj) || !Array.isArray(obj.blocks)) return null; const t = normalize(clone(obj)); bump(t); return usable(t) ? t : null; } catch (_) { return null; }
   }
 
   // ------------------------------------------------------------------ descriptions
@@ -95,7 +139,7 @@
     const vn = new Set();
     for (const v of tl.pre) {
       if (!/^[A-Za-z_]\w*$/.test(v.name)) add('error', `Saved reading "${v.name}" must start with a letter and use only letters, digits and _.`, 'v:' + v.id);
-      else if (G().RESERVED.has(v.name) || /^(matchStart|matchTime|trackBefore)$/.test(v.name)) add('error', `"${v.name}" is used by the generated code. Pick another name.`, 'v:' + v.id);
+      else if (G().isReserved(v.name)) add('error', `"${v.name}" is already used by Arduino or by the generated code, so the sketch would not compile. Pick another name.`, 'v:' + v.id);
       else if (vn.has(v.name)) add('error', `Two saved readings are named "${v.name}".`, 'v:' + v.id);
       vn.add(v.name);
       if (!tl.blocks.some(b => [...b.start.conds, ...b.halt.conds].some(c => c.k === 'var' && c.v === v.id))) add('info', `The saved reading ${v.name} is not used by any block yet.`, 'v:' + v.id);
@@ -136,9 +180,10 @@
       header: ['Made with the ME2110 State Builder, Timeline mode.',
         'Each block on the timeline is one state machine: it WAITs, RUNs its output inside its time window,',
         'and ends DONE, HALTED (a halt condition came true) or SKIPPED (its start condition never came true).',
-        'Every machine returns to WAIT when the track opens, ready for the next match.',
+        'Every machine returns to WAIT once the track has been open for 1 s, ready for the next match.',
+        'A shorter dropout (a loose plug) pauses the outputs and the sequence carries on.',
         ...(tl.rowNames || []).some(Boolean) ? ['Subsystems: ' + [...new Set(order.map(b => rowName(tl, b.row)).filter(Boolean))].map(n => `${n} (${order.filter(b => rowName(tl, b.row) === n).map(b => b.name).join(', ')})`).join(', ') + '.'] : []],
-      settings: { compMode: true, debounce: 10, debounceOn: true, printStates: true, telemetry: true },
+      settings: { compMode: true, debounce: 10, debounceOn: true, printStates: true, telemetry: true, trackHold: TRACK_HOLD_MS },
       vars: tl.pre.map(v => ({ id: v.id, name: v.name, type: 'int', init: 0 })),
       machines: [], script: [],
     };
@@ -216,10 +261,10 @@
     const j = src.indexOf(TAG1, i + TAG0.length); if (j < 0) return null;
     const body = src.slice(i + TAG0.length, j).replace(/\s+/g, '');
     if (!body.startsWith('TL1:')) return null;
-    try { const t = JSON.parse(G().unb64(body.slice(4))); if (!t || !Array.isArray(t.blocks)) return null; bump(t); return normalize(t); } catch (_) { return null; }
+    try { return load(JSON.parse(G().unb64(body.slice(4)))); } catch (_) { return null; }
   }
   function fromJson(text) {
-    try { const t = JSON.parse(text); if (t && t.kind === 'timeline' && Array.isArray(t.blocks)) { bump(t); return normalize(t); } } catch (_) { }
+    try { const t = JSON.parse(text); if (t && t.kind === 'timeline') return load(t); } catch (_) { }
     return null;
   }
 
@@ -270,6 +315,6 @@
     MATCH_S, OUTS, OUT_LABEL, OUT_MACHINE, PRE_SRC, PRE_LABEL, EXAMPLES,
     nid, bump, clone, newTimeline, newBlock, newPre, normalize, defaultName,
     outWord, descCond, descList, rowName, exclusive, modeText, gates, validate, sharedOutputs, toProject, blockMeta,
-    withTimeline, readTimeline, fromJson, r2, fmt,
+    withTimeline, readTimeline, fromJson, load, usable, r2, fmt,
   };
 })();

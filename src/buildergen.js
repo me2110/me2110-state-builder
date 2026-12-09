@@ -16,7 +16,16 @@
   const OPS = ['<', '<=', '>', '>=', '==', '!='];
   const OP_WORD = { '<': 'below', '<=': 'at or below', '>': 'above', '>=': 'at or above', '==': 'equal to', '!=': 'not equal to' };
   const RESERVED = new Set(('robot track pot ultrasonic lidar encoder setup loop millis micros delay true false int bool long unsigned float double char void const static enum switch case break default if else while for do return Serial String ' +
-    'button1 button2 button3 button4 button5 button6 button7 button8 button9 timeInState next encHandler').split(' '));
+    'button1 button2 button3 button4 button5 button6 button7 button8 button9 timeInState next encHandler trackHeld trackSeen trackBefore matchStart matchTime').split(' '));
+  // Names the Arduino IDE's compiler rejects (C++ keywords, core macros, core and C library functions):
+  // the same lists the simulator checks, so a name refused here is never a surprise at upload. A few more
+  // that some core versions declare are refused here too, since another name costs nothing.
+  const CN = (typeof module !== 'undefined' && typeof require === 'function') ? require('./compiler.js') : root.SandboxCompiler;
+  for (const n of [...CN.NAMES_ANYWHERE, ...CN.NAMES_GLOBAL]) RESERVED.add(n);
+  for (const n of 'time clock signal read write open close sleep link pipe remove rename printf sprintf puts getchar putchar short signed auto register volatile extern inline typedef F'.split(' ')) RESERVED.add(n);
+  // true for names like A0 or B101, which the core defines as pins and binary constants
+  const corePattern = n => /^A\d{1,2}$/.test(n) || /^B[01]{1,8}$/.test(n);
+  const isReserved = n => RESERVED.has(n) || corePattern(n);
 
   // ------------------------------------------------------------------ names shown to students
   // Machine and state names are always UPPER_SNAKE, so the diagram matches the code exactly.
@@ -25,7 +34,54 @@
     if (final) s = s.replace(/_+$/, '');
     return s.slice(0, 32);
   }
+  // Repair a project that came from a file, the clipboard or browser storage, so a missing or
+  // damaged part (an older save, a hand-edited file) can never stop the page from loading.
+  // Fills in what is missing and drops what cannot be used. Never throws.
+  const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  const arr = x => Array.isArray(x) ? x : [];
+  const DEFAULT_SETTINGS = { compMode: true, debounce: 10, printStates: true, telemetry: true };
+  function repair(p) {
+    p.v = 1;
+    p.name = typeof p.name === 'string' && p.name.trim() ? p.name : 'My robot';
+    if (!isObj(p.settings)) p.settings = { ...DEFAULT_SETTINGS };
+    const seen = new Set();
+    const uid = (o, pre) => { if (typeof o.id !== 'string' || !o.id || seen.has(o.id)) o.id = nid(pre); seen.add(o.id); };
+    p.vars = arr(p.vars).filter(v => isObj(v) && typeof v.name === 'string' && v.name);
+    p.vars.forEach(v => { uid(v, 'v'); if (v.type !== 'bool') v.type = 'int'; });
+    p.script = arr(p.script).filter(isObj);
+    if (p.smooth !== undefined && !isObj(p.smooth)) delete p.smooth;
+    const things = list => arr(list).filter(x => isObj(x) && typeof x.k === 'string');
+    p.machines = arr(p.machines).filter(isObj);
+    for (const m of p.machines) {
+      uid(m, 'm');
+      const sids = new Set();   // state ids are unique within a machine
+      m.states = arr(m.states).filter(isObj);
+      if (!m.states.length) m.states.push({ id: nid('s'), name: 'WAIT', x: 40, y: 40, note: '', actions: [] });
+      m.states.forEach((st, j) => {
+        if (typeof st.id !== 'string' || !st.id || st.id === '*' || sids.has(st.id)) st.id = nid('s');
+        sids.add(st.id);
+        st.x = Number.isFinite(+st.x) ? +st.x : 40 + 250 * (j % 4); st.y = Number.isFinite(+st.y) ? +st.y : 40 + 150 * Math.floor(j / 4);
+        st.note = typeof st.note === 'string' ? st.note : '';
+        st.actions = things(st.actions);
+      });
+      if (m.any !== undefined) {
+        if (isObj(m.any)) { m.any.id = '*'; m.any.name = 'ANY_STATE'; m.any.actions = things(m.any.actions); if (!Number.isFinite(+m.any.x)) m.any.x = 40; if (!Number.isFinite(+m.any.y)) m.any.y = 190; }
+        else delete m.any;
+      }
+      if (!sids.has(m.init)) m.init = m.states[0].id;
+      // an arrow needs both ends: one that points at a deleted state is dropped
+      const tids = new Set();
+      m.trans = arr(m.trans).filter(t => isObj(t) && sids.has(t.to) && (sids.has(t.from) || t.from === '*'));
+      m.trans.forEach(t => { if (typeof t.id !== 'string' || !t.id || tids.has(t.id)) t.id = nid('t'); tids.add(t.id); t.join = t.join === 'or' ? 'or' : 'and'; t.conds = things(t.conds); });
+    }
+    return p;
+  }
+  // True when the project checks and generates code without an exception. Anything that fails
+  // this is refused before it replaces the open project or reaches browser storage.
+  function usable(p) { try { validate(p); generate(p); return true; } catch (_) { return false; } }
+
   function normalize(p) {
+    repair(p);
     p.machines.forEach((m, i) => { m.name = cleanName(m.name, true) || 'MACHINE_' + (i + 1); m.states.forEach((st, j) => { st.name = cleanName(st.name, true) || 'STATE_' + (j + 1); }); });
     return p;
   }
@@ -315,8 +371,22 @@
     }
     p.vars.forEach(v => {
       if (!/^[A-Za-z_]\w*$/.test(v.name)) add('error', `Variable name "${v.name}" must start with a letter and use only letters, digits and _.`, 'p');
-      else if (RESERVED.has(v.name)) add('error', `"${v.name}" is already used by the generated code. Pick another variable name.`, 'p');
+      else if (isReserved(v.name)) add('error', `"${v.name}" is already used by Arduino or by the generated code, so the sketch would not compile. Pick another variable name.`, 'p');
       if (p.vars.filter(x => x.name === v.name).length > 1) add('error', `Two variables are named "${v.name}".`, 'p');
+    });
+    // every name the generated sketch declares for a machine must be free: not an Arduino name, not a variable
+    const varNames = new Set(p.vars.map(v => v.name));
+    p.machines.forEach((m, i) => {
+      if (!m.states.length) return;
+      const N = machineNames(m, i);
+      for (const id of [N.type, N.stateVar, N.since, N.enter, N.run, N.outputs]) {
+        if (varNames.has(id)) add('error', `The variable "${id}" has the name the sketch uses for machine ${m.name}. Rename the variable.`, 'm:' + m.id);
+      }
+      for (const st of m.states) {
+        const id = N.member(st);
+        if (isReserved(id)) add('error', `Machine ${m.name} with state ${st.name} makes the name ${id}, which Arduino already uses. Rename the state or the machine.`, 's:' + st.id);
+        else if (varNames.has(id)) add('error', `The variable "${id}" has the name the sketch uses for state ${st.name} of ${m.name}. Rename the variable.`, 's:' + st.id);
+      }
     });
     if (!p.machines.length) add('error', 'Add a machine to start.', 'p');
     const owners = {};
@@ -420,7 +490,15 @@
       decl.push([`unsigned long ${v}Changed = 0;`, `millis() when ${label} last opened or closed`]);
       return { decl, read: [...keep, `int ${nv} = ${read};`, `if (${nv} != ${v}) ${v}Changed = millis();`, `${v} = ${nv};`], init: edge ? [`${v} = ${read};`] : [] };
     };
-    if (u.track) inputs.push(digitalIn('track', 'track circuit', 'robot.trackCircuit()', 'track'));
+    // Track hold (Timeline mode): a dropout shorter than this many ms does not count as the track opening,
+    // so a loose plug mid-match pauses the outputs (competition mode) without restarting the sequence.
+    const trackHold = u.track ? Math.max(0, Math.round(+(p.settings && p.settings.trackHold) || 0)) : 0;
+    if (u.track && trackHold) {
+      const t = digitalIn('track', 'track circuit', 'trackHeld()', 'track');
+      t.decl[0][1] = `track circuit: 1 = closed, 0 = open. Stays 1 through dropouts shorter than ${trackHold} ms`;
+      t.decl.push(['unsigned long trackSeen = 0;', 'millis() when the track last read closed']);
+      inputs.push(t);
+    } else if (u.track) inputs.push(digitalIn('track', 'track circuit', 'robot.trackCircuit()', 'track'));
     for (const n of [...u.buttons].sort((a, b) => a - b)) inputs.push(digitalIn('button' + n, 'switch ' + n, `robot.readButton(${n})`, 'b' + n));
     const smooth = p.smooth || {}, smoothN = k => (k === 'pot' || k === 'us' || k === 'lidar') && +smooth[k] > 1 ? Math.min(50, Math.round(+smooth[k])) : 0;
     const smoothFn = k => 'smooth' + SENS[k].v[0].toUpperCase() + SENS[k].v.slice(1);
@@ -432,6 +510,21 @@
     if (inputs.length) {
       E('// ---------- Inputs: read once at the top of every loop() ----------', 'in');
       for (const r of inputs) for (const d of r.decl) C(d[0], d[1], 'in', 38);
+      E('', '');
+    }
+    if (trackHold) {
+      E('// ---------- Track circuit, with short dropouts ignored ----------', 'in');
+      E(`// Returns 1 while the track is closed, and keeps returning 1 until it has been open for ${trackHold} ms.`, 'in');
+      E('// A loose plug mid-match then pauses the robot without restarting its sequence: competition mode', 'in');
+      E('// still turns every output off within 20 ms, and the match clock keeps running.', 'in');
+      E('int trackHeld() {', 'in');
+      E('  if (robot.trackCircuit() == 1) {', 'in');
+      E('    trackSeen = millis();', 'in');
+      E('    return 1;', 'in');
+      E('  }', 'in');
+      E(`  if (track == 1 && millis() - trackSeen < ${trackHold}) return 1;   // a dropout, not the end of the match`, 'in');
+      E('  return 0;', 'in');
+      E('}', 'in');
       E('', '');
     }
     for (const k of Object.keys(SENS)) {
@@ -659,7 +752,11 @@
     const j = src.indexOf(TAG1, i + tag.length); if (j < 0) return null;
     const body = src.slice(i + tag.length, j).replace(/\s+/g, '');
     if (!body.startsWith('SB1:')) return null;
-    try { const p = JSON.parse(unb64(body.slice(4))); if (!p || !Array.isArray(p.machines)) return null; bumpSeq(p); return normalize(p); } catch (_) { return null; }
+    try { return load(JSON.parse(unb64(body.slice(4)))); } catch (_) { return null; }
+  }
+  // Reads a stored or opened diagram object. Returns the repaired project, or null when it cannot be used.
+  function load(obj) {
+    try { if (!obj || typeof obj !== 'object' || !Array.isArray(obj.machines)) return null; const p = normalize(clone(obj)); bumpSeq(p); return usable(p) ? p : null; } catch (_) { return null; }
   }
 
   root.SandboxBuilderGen = {
@@ -667,6 +764,6 @@
     nid, bumpSeq, clone, newState, newTrans, newMachine, newProject,
     descCond, descTrans, descAct, ownedOutputs, usage, validate, generate, machineNames,
     withDiagram, stripDiagram, readDiagram, varById, machineById, stateById,
-    cleanName, normalize, plain, tokens, speedExpr, setRhs, OPW, example, b64, unb64, isSw,
+    cleanName, normalize, repair, usable, load, isReserved, plain, tokens, speedExpr, setRhs, OPW, example, b64, unb64, isSw,
   };
 })();

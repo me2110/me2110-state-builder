@@ -1510,7 +1510,7 @@
     if (openTimeline(text, from)) return true;
     const t = String(text).trim();
     let p = null;
-    if (t.startsWith('{')) { try { const j = JSON.parse(t); const q = j && j.format === 'me2110-state-builder' ? j.project : j; if (q && Array.isArray(q.machines)) p = q; } catch (_) { } }
+    if (t.startsWith('{')) { try { const j = JSON.parse(t); const q = j && j.format === 'me2110-state-builder' ? j.project : j; if (q && Array.isArray(q.machines)) { p = SG.load(q); if (!p) { setStatus(`The diagram from ${from} is damaged and could not be opened. The open diagram was not changed.`, 'bad'); return true; } } } catch (_) { } }
     if (!p) p = SG.readDiagram(text);
     if (!p) return false;
     setPage('builder');
@@ -1596,14 +1596,31 @@
     SB.markRun({ active: act, timeIn: tin, visited, ran, stmts: sim.hw ? null : app.stmtSet });   // hardware does not report lines
   }
   document.addEventListener('keydown', e => { if (isB() && (e.ctrlKey || e.metaKey) && e.key === 'Enter' && !e.target.closest('textarea')) { e.preventDefault(); runFromPage(); } });
-  SB.mount({
+  // Last line of defense for saved work: if an editor cannot start from what is in browser storage,
+  // set that save aside (it stays downloadable from the ⋯ menu) and reload once with the starter example.
+  function safeMount(key, fn) {
+    try { fn(); }
+    catch (e) {
+      let again = false;
+      try {
+        const raw = store.get(key, null);
+        if (raw && !sessionStorage.getItem('me2110sb:recovered:' + key)) {
+          store.set(key + '_unreadable', raw); localStorage.removeItem('me2110sb:' + key);
+          sessionStorage.setItem('me2110sb:recovered:' + key, '1'); again = true;
+        }
+      } catch (_) { }
+      if (again) location.reload();
+      throw e;
+    }
+  }
+  safeMount('builder', () => SB.mount({
     highlight, store,
     status: (msg, kind) => setStatus(msg, kind),
     onChange: () => { if (isB()) { app.dirty = true; SB.markRun(null); } else tabState.builder.dirty = true; },
     onReplace: () => { if (isB()) { app.script = SB.scriptRef(); renderScript(); app.dirty = true; } else tabState.builder.dirty = true; },
     openTimeline: (text, from) => openTimeline(text, from),
-  });
-  TL.mount({
+  }));
+  safeMount('timeline', () => TL.mount({
     store,
     status: (msg, kind) => setStatus(msg, kind),
     onChange: () => { if (!isB()) { app.dirty = true; app.sel = { lines: [], err: 0 }; if (app.live) setStatus('The timeline changed. Press Reset Teensy on the board to load the change, the way an upload would.', 'warn'); } else tabState.timeline.dirty = true; },
@@ -1619,7 +1636,7 @@
       selectLines(lines, true);
     },
     openText: (text, from) => openAnyText(text, from),
-  });
+  }));
 
   // ------------------------------------------------------------------ Learn window
   window.SandboxLearn.mount({

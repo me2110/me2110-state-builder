@@ -251,7 +251,7 @@ function runtimeFindings(sim, compiled, matches) {
   if (!sim.error && !moved) F.push({ sev: 'warn', id: 'nomove', title: 'No output turned on during the match', lines: [],
     msg: 'Neither motor nor any MOSFET switched on in 40 s. Check the start condition and the inputs the sketch is waiting on.' });
   // notes from the runtime
-  for (const n of sim.notes.values()) F.push({ sev: n.kind === 'divzero' || n.kind === 'rawwrite' || n.kind === 'isrdelay' || n.kind === 'notimer' ? 'warn' : 'info', id: 'note-' + n.kind, title: n.msg.split('. ')[0] + '.', lines: n.line ? [n.line] : [], msg: n.msg + (n.count > 1 ? ` (happened ${n.count} times)` : ''), t: n.t });
+  for (const n of sim.notes.values()) F.push({ sev: n.kind === 'divzero' || n.kind === 'rawwrite' || n.kind === 'isrdelay' || n.kind === 'notimer' || n.kind === 'comprepeat' ? 'warn' : 'info', id: 'note-' + n.kind, title: n.msg.split('. ')[0] + '.', lines: n.line ? [n.line] : [], msg: n.msg + (n.count > 1 ? ` (happened ${n.count} times)` : ''), t: n.t });
   // coverage
   const all = stmtLines(compiled.js);
   const never = [...all].filter(l => !sim.cov[l]);

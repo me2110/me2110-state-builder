@@ -451,11 +451,27 @@
     });
   }
 
+  // Keep a save this version cannot read, so nothing a team made is lost: it stays in browser
+  // storage under its own name and can be downloaded from the menu.
+  function keepUnreadable(key, data, btn, file) {
+    try { hooks.store.set(key + '_unreadable', data); } catch (_) { }
+    const b = $(btn); if (!b) return;
+    b.style.display = '';
+    b.addEventListener('click', () => {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(hooks.store.get(key + '_unreadable', data), null, 1)], { type: 'application/json' }));
+      a.download = file; document.body.appendChild(a); a.click(); a.remove();
+    });
+  }
   // ------------------------------------------------------------------ mount
   function mount(h) {
     hooks = h;
     const saved = hooks.store.get('timeline', null);
-    tl = saved && Array.isArray(saved.blocks) ? TG.normalize(saved) : TG.clone(TG.EXAMPLES[0]);
+    tl = saved ? TG.load(saved) : null;
+    if (saved && !tl) {
+      keepUnreadable('timeline', saved, '#tunread', 'unreadable.timeline.json');
+      setTimeout(() => hooks.status('The saved timeline could not be read by this version, so the starter example is open. Nothing was deleted: the ⋯ menu has Download unreadable timeline.', 'warn'), 0);
+    } else if (hooks.store.get('timeline_unreadable', null)) keepUnreadable('timeline', hooks.store.get('timeline_unreadable', null), '#tunread', 'unreadable.timeline.json');
+    if (!tl) tl = TG.clone(TG.EXAMPLES[0]);
     TG.bump(tl);
     $('#tname').value = tl.name || '';
     $('#tname').addEventListener('change', () => mut(t => { t.name = $('#tname').value.trim() || 'My robot'; }));

@@ -623,6 +623,42 @@ const CONSTS = {
 };
 const FCONSTS = { PI: Math.PI, TWO_PI: 2 * Math.PI, HALF_PI: Math.PI / 2, DEG_TO_RAD: Math.PI / 180, RAD_TO_DEG: 180 / Math.PI, EULER: Math.E };
 
+// ---------------------------------------------------------------- names a sketch cannot declare
+// The simulator would accept these, but the Arduino IDE's compiler does not, usually with a
+// message that does not mention the real cause ("expected unqualified-id before numeric constant").
+// Only names that are certain to fail on the Teensy 4.1 core are listed.
+//   ANYWHERE: C++ keywords and object-like macros. They break as any variable, parameter or function name.
+//   GLOBAL:   functions, objects and constants the core declares. A global with the same name is a
+//             redeclaration. A local variable with the name is legal C++ (it hides the core's), so it is allowed.
+const NAMES_ANYWHERE = new Set(('alignas alignof and and_eq asm auto bitand bitor break case catch char16_t char32_t class compl const_cast continue ' +
+  'decltype default delete do dynamic_cast else explicit export friend goto mutable namespace new noexcept not not_eq nullptr operator or or_eq ' +
+  'private protected public reinterpret_cast sizeof static_assert static_cast struct switch template this thread_local throw try typedef typeid ' +
+  'typename union using virtual wchar_t xor xor_eq ' +
+  'HIGH LOW INPUT OUTPUT INPUT_PULLUP INPUT_PULLDOWN OUTPUT_OPENDRAIN INPUT_DISABLE LED_BUILTIN CHANGE RISING FALLING DEC HEX OCT BIN LSBFIRST MSBFIRST ' +
+  'PI HALF_PI TWO_PI DEG_TO_RAD RAD_TO_DEG EULER NULL').split(' '));
+const NAMES_GLOBAL = new Set((
+  // Arduino core
+  'millis micros delay delayMicroseconds pinMode digitalWrite digitalRead analogRead analogWrite analogReadResolution analogWriteResolution ' +
+  'analogWriteFrequency tone noTone pulseIn shiftOut shiftIn map random randomSeed attachInterrupt detachInterrupt interrupts noInterrupts yield main ' +
+  'min max abs round constrain sq radians degrees bit bitRead bitSet bitClear bitWrite lowByte highByte word makeWord ' +
+  'Serial Serial1 Serial2 Serial3 Serial4 Serial5 Serial6 Serial7 Serial8 Wire Wire1 Wire2 SPI SPI1 SPI2 String Print Stream ' +
+  'IntervalTimer elapsedMillis elapsedMicros SS MOSI MISO SCK SDA SCL byte boolean ' +
+  // math.h
+  'sin cos tan asin acos atan atan2 sinh cosh tanh asinh acosh atanh exp exp2 expm1 log log10 log2 log1p pow sqrt cbrt hypot ceil floor trunc ' +
+  'fabs fmod fmin fmax fdim fma remainder remquo copysign nan nearbyint rint lrint lround llround frexp ldexp modf scalbn ilogb logb ' +
+  'erf erfc gamma lgamma tgamma j0 j1 jn y0 y1 yn isnan isinf signbit ' +
+  // string.h, strings.h, stdlib.h
+  'memcpy memmove memset memcmp memchr strlen strcpy strncpy strcat strncat strcmp strncmp strchr strrchr strstr strtok strdup strerror ' +
+  'index rindex bcopy bzero bcmp ffs strcasecmp strncasecmp ' +
+  'atoi atol atof strtol strtoul strtod rand srand malloc calloc realloc free abort exit atexit div ldiv labs qsort bsearch itoa utoa ltoa ultoa dtostrf'
+).split(' '));
+// Why a sketch cannot declare this name, or '' when it can. isGlobal: declared outside every function.
+function reservedName(name, isGlobal) {
+  if (NAMES_ANYWHERE.has(name) || /^B[01]{1,8}$/.test(name)) return `'${name}' already means something to the Arduino compiler, so it cannot be used as a name here. The Arduino IDE would stop with a confusing error. Rename it, for example my${name[0].toUpperCase()}${name.slice(1)}.`;
+  if (isGlobal && (NAMES_GLOBAL.has(name) || /^A\d{1,2}$/.test(name))) return `'${name}' is already used by the Arduino core, so the Arduino IDE will not compile a global with that name. Rename it, for example my${name[0].toUpperCase()}${name.slice(1)}.`;
+  return '';
+}
+
 class Codegen {
   constructor(ast, src) {
     this.ast = ast; this.src = src;
@@ -647,7 +683,8 @@ class Codegen {
     for (let i = this.scopes.length - 1; i >= 0; i--) if (this.scopes[i].has(name)) return this.scopes[i].get(name);
     return this.globals.get(name);
   }
-  declareLocal(name, sym) { this.scopes[this.scopes.length - 1].set(name, sym); }
+  declareLocal(name, sym) { this.checkName(name, false, sym && sym.line); this.scopes[this.scopes.length - 1].set(name, sym); }
+  checkName(name, isGlobal, line) { const why = reservedName(name, isGlobal); if (why) this.err(why, line); }
   newTemp() { const n = `_t${this.tmp++}`; this.fnTemps.push(n); return n; }
 
   constEval(e) {
@@ -711,6 +748,7 @@ class Codegen {
       if (d.kind === 'enum') this.addEnum(d);
       if (d.kind === 'func' || d.kind === 'proto') {
         const prev = this.funcs.get(d.name);
+        if (d.name !== 'setup' && d.name !== 'loop') this.checkName(d.name, true, d.line);
         if (d.kind === 'func' && prev && prev.def) this.err(`Redefinition of '${d.name}'`, d.line);
         this.funcs.set(d.name, { name: d.name, ret: d.ret, params: d.params, def: d.kind === 'func' ? d : (prev && prev.def), line: d.line });
       }
@@ -741,6 +779,7 @@ class Codegen {
       }
       const sym = { name: it.name, js: String(next), type: { k: 'int', bits: 32, uns: false, enumName: d.name }, constVal: next, isConstFolded: true, enumOf: d.name };
       this.enums.set(it.name, sym);
+      this.checkName(it.name, true, it.line);
       if (this.globals.has(it.name)) this.err(`'${it.name}' redeclared`, it.line);
       this.globals.set(it.name, sym);
       vals.push([next, it.name]);
@@ -749,6 +788,7 @@ class Codegen {
     if (d.name) this.info.enumNames = Object.assign(this.info.enumNames || {}, { [d.name]: Object.fromEntries(vals) });
   }
   genGlobal(d) {
+    this.checkName(d.name, true, d.line);
     if (this.globals.has(d.name)) this.err(`Redefinition of '${d.name}'`, d.line);
     const type = this.resolveType(d.type, d.dimExprs, d.init, d.line);
     const sym = { name: d.name, js: `V_${d.name}`, type, isConst: d.isConst, global: true, line: d.line };
@@ -1465,6 +1505,6 @@ function compile(src) {
   return { factory, js, ast, info: cg.info, includes: pp.includes };
 }
 
-const api = { compile, CompileError, preprocess, lex };
+const api = { compile, CompileError, preprocess, lex, reservedName, NAMES_ANYWHERE, NAMES_GLOBAL };
 if (typeof module !== 'undefined') module.exports = api;
 if (typeof window !== 'undefined') window.SandboxCompiler = api;

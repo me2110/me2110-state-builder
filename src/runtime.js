@@ -54,6 +54,9 @@ class Me2110 {
   }
   competitionMode(en, line) {
     if (en) {
+      // Library v1.3.0: a repeat call while competition mode is on has no effect. Older versions closed
+      // the gate and restarted its 20 ms filter on every call, so calling it in loop() kept every output off.
+      if (this.compMode) { this.rt.note('comprepeat', line, 'competitionMode(true) is called again while competition mode is already on. Call it once, in setup(). Library v1.3.0 ignores the repeat, but with an older library a call on every pass of loop() keeps every output off.'); return; }
       this.compMode = 1; this.gateOpen = false; this.gateCand = false; this.gateSince = this.millis();
       this.rt.recGate(false);
       this.applyAll();

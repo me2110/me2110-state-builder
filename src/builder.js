@@ -961,6 +961,17 @@
     canvas.scrollTop = 0; canvas.scrollLeft = 0;
     if (msg) hooks.status(msg, 'good');
   }
+  // Keep a save this version cannot read, so nothing a team made is lost: it stays in browser
+  // storage under its own name and can be downloaded from the menu.
+  function keepUnreadable(key, data, btn, file) {
+    try { hooks.store.set(key + '_unreadable', data); } catch (_) { }
+    const b = $(btn); if (!b) return;
+    b.style.display = '';
+    b.addEventListener('click', () => {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(hooks.store.get(key + '_unreadable', data), null, 1)], { type: 'application/json' }));
+      a.download = file; document.body.appendChild(a); a.click(); a.remove();
+    });
+  }
   function mount(h) {
     hooks = h;
     svg = $('#bsvg'); canvas = $('#bcanvas'); pop = $('#bpop');
@@ -972,7 +983,12 @@
     pn.addEventListener('change', () => { if (!pn.value.trim()) pn.value = 'My robot'; mut(() => P.name = pn.value); });
     window.addEventListener('resize', placePop); window.addEventListener('scroll', placePop, true);
     const saved = hooks.store.get('builder', null);
-    P = saved && Array.isArray(saved.machines) ? saved : G.clone(G.EXAMPLES[0]);
+    P = saved ? G.load(saved) : null;
+    if (saved && !P) {
+      keepUnreadable('builder', saved, '#bunread', 'unreadable.diagram.json');
+      setTimeout(() => hooks.status('The saved diagram could not be read by this version, so the starter example is open. Nothing was deleted: the ⋯ menu has Download unreadable diagram.', 'warn'), 0);
+    } else if (hooks.store.get('builder_unreadable', null)) keepUnreadable('builder', hooks.store.get('builder_unreadable', null), '#bunread', 'unreadable.diagram.json');
+    if (!P) P = G.clone(G.EXAMPLES[0]);
     G.normalize(P); G.bumpSeq(P);
     pushHist();
     svg.addEventListener('pointerdown', onDown);
@@ -1036,7 +1052,7 @@
     $('#bsave').addEventListener('click', saveDiagram);
     (async () => {
       try { if (window.claude && window.claude.use) downloads = await window.claude.use('downloads'); } catch (_) { downloads = null; }
-      $('#bsave').title = downloads ? 'Save the diagram as a .json file to send or reopen later' : 'Copy the diagram file text to the clipboard';
+      $('#bsave').title = 'Save the diagram as a .json file to send or reopen later';
     })();
     $('#bcopy').addEventListener('click', async () => {
       if (!gen) renderCode();
@@ -1070,7 +1086,7 @@
     if (hooks.openTimeline && hooks.openTimeline(text, from)) return true;
     let p = null;
     const t = String(text).trim();
-    if (t.startsWith('{')) { try { const j = JSON.parse(t); const q = j && j.format === 'me2110-state-builder' ? j.project : j; if (q && Array.isArray(q.machines)) p = q; } catch (_) { } }
+    if (t.startsWith('{')) { try { const j = JSON.parse(t); const q = j && j.format === 'me2110-state-builder' ? j.project : j; if (q && Array.isArray(q.machines)) { p = G.load(q); if (!p) { hooks.status(`The diagram from ${from} is damaged and could not be opened. The open diagram was not changed.`, 'bad'); return true; } } } catch (_) { } }
     if (!p) p = G.readDiagram(text);
     if (!p) return false;
     app.prev = G.clone(P); $('#brestore').style.display = '';
@@ -1083,6 +1099,12 @@
       try { await downloads.save({ filename: name + '.json', data: text }); hooks.status(`Saved ${name}.json. Send that file to a teammate; they open it with Open file in the State Builder.`, 'good'); return; }
       catch (err) { if (err && err.code === 'declined') { hooks.status('Save cancelled.'); return; } }
     }
+    // a plain file download, for browsers and hosts without the save dialog above
+    try {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      a.download = name + '.json'; document.body.appendChild(a); a.click(); a.remove();
+      hooks.status(`Saved ${name}.json to the Downloads folder. Send that file to a teammate; they open it with Open file in the State Builder.`, 'good'); return;
+    } catch (_) { }
     let ok = false; try { await navigator.clipboard.writeText(text); ok = true; } catch (_) { }
     hooks.status(ok ? 'Diagram copied as text. Paste it into a message or a .json file. Pasting it back into the State Builder (Ctrl+V outside a text box) reopens it.' : 'The browser blocked the save and the copy.', ok ? 'good' : 'warn');
   }

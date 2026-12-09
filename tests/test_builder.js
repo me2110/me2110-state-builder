@@ -53,4 +53,28 @@ for (const is of ['rise', 'fall']) {
   if (n !== 4 || sim.error) { console.log('  EDGE COUNT WRONG', n, sim.error && sim.error.message); fail++; }
   if (G.descTrans ? !/just (closed|opened)/.test(G.descTrans(p, p.machines[0].trans[0])) : false) { console.log('  EDGE LABEL WRONG'); fail++; }
 }
+// ---- damaged and older saves: repaired or refused, never an exception
+console.log('damaged saves');
+{
+  const chk = (cond, msg) => { if (!cond) { fail++; console.log('  FAIL', msg); } else console.log('  ok  ', msg); };
+  const base = () => G.clone(G.EXAMPLES[1]);
+  const cases = {
+    'machine with no states': p => { delete p.machines[0].states; },
+    'arrow to a deleted state': p => { p.machines[0].trans[0].to = 'gone'; },
+    'no settings, no variables': p => { delete p.settings; delete p.vars; },
+    'start state that does not exist': p => { p.machines[0].init = 'gone'; },
+    'null machine, null arrow, null action': p => { p.machines.push(null); p.machines[0].trans.push(null); p.machines[0].states[0].actions.push(null); },
+    'arrows list missing': p => { delete p.machines[0].trans; },
+  };
+  for (const [name, breakIt] of Object.entries(cases)) {
+    const p = base(); breakIt(p);
+    let out = null, threw = false;
+    try { out = G.load(JSON.parse(JSON.stringify(p))); } catch (_) { threw = true; }
+    let runs = false;
+    if (out) { try { compile(G.generate(out).code); runs = true; } catch (_) { } }
+    chk(!threw && out && runs, `${name}: opens repaired, generates and compiles`);
+  }
+  chk(G.load(null) === null && G.load({ machines: 5 }) === null && G.load('x') === null, 'not a diagram: refused, no exception');
+  for (const ex of G.EXAMPLES) chk(G.generate(G.load(G.clone(ex))).code === G.generate(G.normalize(G.clone(ex))).code, `${ex.name}: a good diagram generates the same code after loading`);
+}
 console.log(fail ? `\n${fail} FAILED` : '\nall passed');

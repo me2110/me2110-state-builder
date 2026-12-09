@@ -119,5 +119,40 @@ console.log('\n===== Validation');
   ok(TG.validate(tl).some(x => /Two blocks are named/.test(x.msg)), 'duplicate names are an error');
 }
 
+// ---- a 50 ms track dropout mid-match must not restart the timeline
+console.log('track dropout');
+for (const ex of TG.EXAMPLES) {
+  const res = C.stressTests(compile(G.generate(TG.toProject(TG.clone(ex))).code), [], {}).find(t => t.name === 'Track dropout mid-match');
+  ok(res && res.status === 'pass', `${ex.name}: the sequence carries on through a dropout`);
+}
+
+// ---- damaged and older saves: repaired or refused, never an exception
+console.log('damaged saves');
+{
+  const base = () => TG.clone(TG.EXAMPLES[1]);
+  const cases = {
+    'no saved readings list (older save)': t => { delete t.pre; },
+    'block with no output': t => { delete t.blocks[0].o; },
+    'block with no conditions lists': t => { t.blocks[0].start = { join: 'and' }; delete t.blocks[0].halt; },
+    'condition on an unknown sensor': t => { t.blocks[0].halt.conds = [{ k: 'sensor', s: 'nope', op: '<', val: 'x' }]; },
+    'null condition and null block': t => { t.blocks[0].halt.conds = [null]; t.blocks.push(null); },
+    'two blocks with one id': t => { t.blocks[1].id = t.blocks[0].id; },
+    'every block unnamed': t => { t.blocks.forEach(b => { b.name = ''; }); },
+    'times that are not numbers': t => { t.blocks[0].t0 = 'abc'; t.blocks[0].t1 = null; },
+    'switch 99': t => { t.blocks[0].halt.conds = [{ k: 'button', n: 99, is: 'closed' }]; },
+  };
+  for (const [name, breakIt] of Object.entries(cases)) {
+    const t = base(); breakIt(t);
+    let out = null, threw = false;
+    try { out = TG.fromJson(JSON.stringify(t)); } catch (_) { threw = true; }
+    let runs = false;
+    if (out) { try { const g = G.generate(TG.toProject(out)); compile(g.code); runs = true; } catch (_) { } }
+    ok(!threw && out && runs && out.blocks.length >= 3, `${name}: opens repaired, generates and compiles`);
+  }
+  ok(TG.fromJson('{"kind":"timeline","blocks":"nope"}') === null && TG.load(null) === null && TG.load({ blocks: 5 }) === null, 'not a timeline: refused, no exception');
+  const kept = TG.fromJson(JSON.stringify(TG.EXAMPLES[2]));
+  ok(JSON.stringify(kept.blocks.map(b => [b.name, b.o, b.t0, b.t1, b.start.conds.length, b.halt.conds.length])) === JSON.stringify(TG.EXAMPLES[2].blocks.map(b => [b.name, b.o, b.t0, b.t1, b.start.conds.length, b.halt.conds.length])), 'a good timeline is unchanged by loading');
+}
+
 console.log(fail ? `\n${fail} FAILED` : '\nall passed');
 process.exit(fail ? 1 : 0);
