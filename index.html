@@ -2976,7 +2976,7 @@ function mulberry32(a) {
   return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-// ------------------------------------------------------------------ me2110 v1.1.0
+// ------------------------------------------------------------------ me2110 v1.3.0
 class Me2110 {
   constructor(rt) {
     this.rt = rt;
@@ -2988,6 +2988,11 @@ class Me2110 {
     this.blinkOn = [false, false, false]; this.blinkLast = [0, 0, 0];
     this.encCount = 0; this.encDir = 0; this.aLast = 0; this.bLast = 0;
     this.lidarInit = false; this.lidarReady = false;
+    // v1.3.0: switches sampled by the 1 kHz tick while a debounce window is set
+    this.inStable = new Array(10).fill(0); this.inCount = new Array(10).fill(0); this.inLatch = new Array(10).fill(false);
+    // v1.3.0: range sensors return the latest finished measurement without waiting
+    this.us = { ever: false, lastCall: 0, trig: -1e12, pending: null, last: -1 };
+    this.lidar = { ever: false, lastCall: 0, initAt: 0, poll: 0, next: 0, last: -1 };
     // constructor drives all outputs low
     for (const p of [33, 32, 28, 29, 31, 30, 23, 22, 7, 6, 5, 4]) rt.pinOut(p, 0, true);
   }
@@ -2999,6 +3004,16 @@ class Me2110 {
     this.rt.noteInputUse('B' + pin, line);
     if (this.debounceMs === 0) return reading;
     const now = this.millis();
+    // v1.3.0: the tick keeps the filtered state current. A closure that was accepted and ended since
+    // the last read counts once, but only while the sketch is polling this input (last read within 200 ms).
+    if (this.gateTimer) {
+      const stable = this.inStable[pin], latched = this.inLatch[pin];
+      this.inLatch[pin] = false;
+      const polling = this.everRead[pin] && ((now - this.lastCall[pin]) >>> 0) <= 200;
+      this.lastCall[pin] = now; this.everRead[pin] = true;
+      return (stable || (latched && polling)) ? 1 : 0;
+    }
+    // no timer free: the filter runs inside this call, as in v1.2.0
     if (!this.everRead[pin] || ((now - this.lastCall[pin]) >>> 0) > this.debounceMs) {
       this.stable[pin] = reading; this.lastReading[pin] = reading; this.lastChange[pin] = now; this.everRead[pin] = true;
     }
@@ -3007,7 +3022,28 @@ class Me2110 {
     if (((now - this.lastChange[pin]) >>> 0) > this.debounceMs) this.stable[pin] = reading;
     return this.stable[pin];
   }
-  debounceInputs(ms) { this.debounceMs = ms >>> 0; this.rt.config.debounceMs = this.debounceMs; }
+  debounceInputs(ms, line) {
+    this.debounceMs = Math.min(1000, ms >>> 0); this.rt.config.debounceMs = this.debounceMs;
+    for (let pin = 1; pin <= 9; pin++) { this.inStable[pin] = this.rt.digitalRead(BUTTON_PINS[pin]) ? 0 : 1; this.inCount[pin] = 0; this.inLatch[pin] = false; }
+    if (this.debounceMs) this.startTick('debounceInputs()', line);
+  }
+  // once per millisecond: a new state is accepted after more than debounceMs samples in a row
+  sampleInputs() {
+    const need = this.debounceMs;
+    for (let pin = 1; pin <= 9; pin++) {
+      const raw = this.rt.digitalRead(BUTTON_PINS[pin]) ? 0 : 1;
+      if (raw === this.inStable[pin]) { this.inCount[pin] = 0; continue; }
+      if (++this.inCount[pin] > need) { this.inStable[pin] = raw; this.inCount[pin] = 0; if (raw) this.inLatch[pin] = true; }
+    }
+  }
+  tick() { this.updateGate(); if (this.debounceMs) this.sampleInputs(); }
+  // the shared 1 kHz IntervalTimer: the competition gate and the switch sampling
+  startTick(who, line) {
+    if (this.gateTimer) return true;
+    this.gateTimer = this.rt.allocTimer(who, line);
+    if (this.gateTimer) this.rt.startPeriodic('gate', 1000, () => this.tick());
+    return this.gateTimer;
+  }
   trackCircuit(line) {
     if (this.compMode && !this.gateTimer) this.updateGate();
     return this.readButton(1, line);
@@ -3020,14 +3056,10 @@ class Me2110 {
       this.compMode = 1; this.gateOpen = false; this.gateCand = false; this.gateSince = this.millis();
       this.rt.recGate(false);
       this.applyAll();
-      if (!this.gateTimer) {
-        this.gateTimer = this.rt.allocTimer('competitionMode()', line);
-        if (this.gateTimer) this.rt.startPeriodic('gate', 1000, () => this.updateGate());
-        else this.rt.note('gatefallback', line, 'All four IntervalTimers are in use, so competition mode is updating only inside moveMotor(), digital() and trackCircuit() calls.');
-      }
+      if (!this.startTick('competitionMode()', line)) this.rt.note('gatefallback', line, 'All four IntervalTimers are in use, so competition mode is updating only inside moveMotor(), digital() and trackCircuit() calls.');
       this.rt.config.compMode = true;
     } else {
-      if (this.gateTimer) { this.rt.stopPeriodic('gate'); this.rt.freeTimer(); this.gateTimer = false; }
+      if (this.gateTimer && !this.debounceMs) { this.rt.stopPeriodic('gate'); this.rt.freeTimer(); this.gateTimer = false; }   // the debounce filter keeps the tick
       this.compMode = 0; this.gateOpen = true; this.rt.recGate(true); this.applyAll();
       this.rt.config.compMode = false;
     }
@@ -3091,44 +3123,87 @@ class Me2110 {
     this.applyMotor(mot);
   }
   readPOT() { this.rt.noteInputUse('POT'); return this.rt.analogRead(16); }
+  // v1.3.0: the echo is timed by a pin interrupt. While the sketch keeps calling, the sensor is pinged
+  // about every 60 ms and the call returns the latest finished measurement. The first call, and the first
+  // after a pause of more than 200 ms, pings and waits for the echo (up to about 30 ms).
+  usMeasure() {
+    const rt = this.rt, u = rt.inputs.us;
+    if (u.unplugged || u.noTarget || u.cm > 450 || (u.noise && rt.rand() < 0.02)) return null;   // noise: ~2% missed echoes
+    let cm = u.cm + (u.noise ? (rt.rand() * 2 - 1) * 0.5 : 0);   // noise: ±0.5 cm
+    if (cm < 2) cm = 2;
+    const dur = Math.floor(cm * 2 / 0.0343);
+    return { dur, cm: Math.trunc((dur * 0.0343) / 2) };
+  }
   *readUltrasonic(line) {
-    const rt = this.rt; rt.noteInputUse('US', line);
+    const rt = this.rt, U = this.us; rt.noteInputUse('US', line);
     const t0 = rt.now;
-    yield* rt.advance(12);
-    const u = rt.inputs.us;
-    let ret;
-    if (u.unplugged || u.noTarget || u.cm > 450 || (u.noise && rt.rand() < 0.02)) { yield* rt.advance(30000); ret = -1; }   // noise: ~2% missed echoes
-    else {
-      let cm = u.cm + (u.noise ? (rt.rand() * 2 - 1) * 0.5 : 0);   // noise: ±0.5 cm
-      if (cm < 2) cm = 2;
-      const dur = Math.floor(cm * 2 / 0.0343);
-      yield* rt.advance(dur);
-      ret = Math.trunc((dur * 0.0343) / 2);
+    const polling = U.ever && (t0 - U.lastCall) <= 200000;
+    // read twice in one pass of loop() (an averaging loop, usually): the second read is the same measurement
+    if (polling && rt.phase === 'loop' && U.loop === rt.loopCount) rt.note('sameread', line, 'readUltrasonic() is called more than once in the same pass of loop(). With library v1.3.0 it returns the latest finished measurement without waiting, and a new one arrives about every 60 ms, so reads this close together return the same value. To average, take one reading every 60 ms.');
+    U.loop = rt.loopCount;
+    U.lastCall = t0; U.ever = true;
+    if (!polling) {
+      yield* rt.advance(12);
+      U.trig = rt.now; U.pending = null;
+      const m = this.usMeasure();
+      if (!m) { yield* rt.advance(32000); U.last = -1; }
+      else { yield* rt.advance(450 + m.dur); U.last = m.cm; }
+      rt.recRead('US', U.last, line);
+      rt.blocked(line, rt.now - t0, 'readUltrasonic()');
+      return U.last;
     }
-    rt.recRead('US', ret, line);
-    rt.blocked(line, rt.now - t0, 'readUltrasonic()');
-    return ret;
+    if (U.pending && U.pending.m && t0 >= U.pending.at) { U.last = U.pending.m.cm; U.pending = null; rt.recRead('US', U.last, line); }
+    if (t0 - U.trig >= 60000) {
+      if (U.pending) { U.last = -1; rt.recRead('US', -1, line); }   // the last ping never came back
+      yield* rt.advance(12);
+      U.trig = rt.now;
+      const m = this.usMeasure();
+      U.pending = { m, at: m ? rt.now + 450 + m.dur : Infinity };
+    } else yield* rt.advance(2);
+    return U.last;
+  }
+  // v1.3.0: the sensor measures continuously, about every 33 ms, and the call returns the latest finished
+  // measurement. It asks the sensor whether a new one is ready at most every 5 ms. The first call, and the
+  // first after a pause of more than 200 ms, waits for a fresh measurement. A sensor that does not start or
+  // stops answering reads -1 and is started again once per second.
+  lidarValue() {
+    const rt = this.rt, L = rt.inputs.lidar;
+    if (L.noTarget || L.mm > 1000) return 8190;  // past about 1000 mm nothing reflects back: 8190, like no echo
+    return Math.max(0, Math.round(L.mm + (L.noise ? (rt.rand() * 2 - 1) * (1 + 0.02 * L.mm) : 0)));   // noise: ±(1 mm + 2%)
   }
   *readLIDAR(line) {
-    const rt = this.rt; rt.noteInputUse('LIDAR', line);
+    const rt = this.rt, D = this.lidar; rt.noteInputUse('LIDAR', line);
     const t0 = rt.now;
     const L = rt.inputs.lidar;
-    if (!this.lidarInit) {
-      this.lidarInit = true;
-      if (L.unplugged) { yield* rt.advance(2000); this.lidarReady = false; }
-      else { yield* rt.advance(40000); this.lidarReady = true; }
+    let polling = D.ever && (t0 - D.lastCall) <= 200000;
+    if (polling && rt.phase === 'loop' && D.loop === rt.loopCount) rt.note('sameread', line, 'readLIDAR() is called more than once in the same pass of loop(). With library v1.3.0 it returns the latest finished measurement without waiting, and a new one arrives about every 33 ms, so reads this close together return the same value. To average, take one reading every 35 ms.');
+    D.loop = rt.loopCount;
+    D.lastCall = t0; D.ever = true;
+    const lost = () => { D.last = -1; this.lidarReady = false; D.initAt = rt.now; rt.recRead('LIDAR', -1, line); };
+    const store = () => { D.last = this.lidarValue(); rt.recRead('LIDAR', D.last, line); };
+    if (!this.lidarReady && (!this.lidarInit || t0 - D.initAt >= 1000000)) {
+      this.lidarInit = true; D.last = -1;
+      if (L.unplugged) { yield* rt.advance(2000); this.lidarReady = false; rt.recRead('LIDAR', -1, line); }
+      else { yield* rt.advance(40000); this.lidarReady = true; D.next = rt.now + 33000; polling = false; }
+      D.initAt = rt.now;
     }
-    let ret;
-    if (!this.lidarReady) { yield* rt.advance(50); ret = -1; }
-    else if (L.unplugged) { yield* rt.advance(50000); ret = -1; }
-    else {
-      yield* rt.advance(33000);
-      if (L.noTarget || L.mm > 1000) ret = 8190;  // past about 1000 mm nothing reflects back: 8190, like no echo
-      else ret = Math.max(0, Math.round(L.mm + (L.noise ? (rt.rand() * 2 - 1) * (1 + 0.02 * L.mm) : 0)));   // noise: ±(1 mm + 2%)
-    }
-    rt.recRead('LIDAR', ret, line);
-    rt.blocked(line, rt.now - t0, 'readLIDAR()');
-    return ret;
+    if (this.lidarReady) {
+      if (!polling) {
+        if (L.unplugged) { yield* rt.advance(50000); lost(); }
+        else {
+          let t = D.next; while (t <= rt.now) t += 33000;   // a measurement left waiting in the sensor is dropped
+          yield* rt.advance(t - rt.now + 300);
+          store(); D.next = t + 33000; D.poll = rt.now;
+        }
+      } else if (t0 - D.poll >= 5000) {
+        D.poll = t0;
+        yield* rt.advance(120);
+        if (L.unplugged) lost();
+        else if (rt.now >= D.next) { yield* rt.advance(300); store(); while (D.next <= rt.now) D.next += 33000; }
+      } else yield* rt.advance(2);
+    } else yield* rt.advance(2);
+    if (rt.now - t0 >= 1000) rt.blocked(line, rt.now - t0, 'readLIDAR()');
+    return D.last;
   }
   doEncoder() {
     const rt = this.rt;
@@ -4331,7 +4406,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
   const OPS = ['<', '<=', '>', '>=', '==', '!='];
   const OP_WORD = { '<': 'below', '<=': 'at or below', '>': 'above', '>=': 'at or above', '==': 'equal to', '!=': 'not equal to' };
   const RESERVED = new Set(('robot track pot ultrasonic lidar encoder setup loop millis micros delay true false int bool long unsigned float double char void const static enum switch case break default if else while for do return Serial String ' +
-    'button1 button2 button3 button4 button5 button6 button7 button8 button9 timeInState next encHandler trackHeld trackSeen trackBefore matchStart matchTime').split(' '));
+    'button1 button2 button3 button4 button5 button6 button7 button8 button9 timeInState next encHandler trackHeld trackSeen trackBefore matchStart matchTime ultrasonicAt lidarAt').split(' '));
   // Names the Arduino IDE's compiler rejects (C++ keywords, core macros, core and C library functions):
   // the same lists the simulator checks, so a name refused here is never a surprise at upload. A few more
   // that some core versions declare are refused here too, since another name costs nothing.
@@ -4354,7 +4429,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
   // Fills in what is missing and drops what cannot be used. Never throws.
   const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
   const arr = x => Array.isArray(x) ? x : [];
-  const DEFAULT_SETTINGS = { compMode: true, debounce: 10, printStates: true, telemetry: true };
+  const DEFAULT_SETTINGS = { compMode: true, debounce: 5, printStates: true, telemetry: true };
   function repair(p) {
     p.v = 1;
     p.name = typeof p.name === 'string' && p.name.trim() ? p.name : 'My robot';
@@ -4439,13 +4514,13 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
   function newTrans(from, to, conds, join) { return { id: nid('t'), from, to, join: join || 'and', conds: conds || [] }; }
   function newMachine(name, states) { const s = states && states.length ? states : [newState('WAIT', 40, 40)]; return { id: nid('m'), name, states: s, trans: [], init: s[0].id }; }
   function newProject(name) {
-    const p = { v: 1, name: name || 'My robot', settings: { compMode: true, debounce: 10, printStates: true, telemetry: true }, vars: [], machines: [] };
+    const p = { v: 1, name: name || 'My robot', settings: { compMode: true, debounce: 5, printStates: true, telemetry: true }, vars: [], machines: [] };
     p.machines.push(newMachine('MAIN'));
     return p;
   }
   // Compact example builder: states by name, transitions by state name, machine conditions by machine and state name.
   function example(name, desc, spec) {
-    const p = { v: 1, name, desc, settings: { compMode: true, debounce: 10, printStates: true, telemetry: true, ...(spec.settings || {}) }, vars: [], machines: [], script: spec.script || [] };
+    const p = { v: 1, name, desc, settings: { compMode: true, debounce: 5, printStates: true, telemetry: true, ...(spec.settings || {}) }, vars: [], machines: [], script: spec.script || [] };
     for (const v of spec.vars || []) p.vars.push({ id: nid('v'), name: v[0], type: v[1], init: v[2] || 0 });
     const varId = n => (p.vars.find(v => v.name === n) || {}).id;
     const pend = [];
@@ -4817,7 +4892,18 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
     for (const n of [...u.buttons].sort((a, b) => a - b)) inputs.push(digitalIn('button' + n, 'switch ' + n, `robot.readButton(${n})`, 'b' + n));
     const smooth = p.smooth || {}, smoothN = k => (k === 'pot' || k === 'us' || k === 'lidar') && +smooth[k] > 1 ? Math.min(50, Math.round(+smooth[k])) : 0;
     const smoothFn = k => 'smooth' + SENS[k].v[0].toUpperCase() + SENS[k].v.slice(1);
-    for (const k of Object.keys(SENS)) if (u.sensors.has(k)) inputs.push({ decl: [[`int ${SENS[k].v} = 0;`, SENS[k].note + (smoothN(k) ? `, averaged over ${smoothN(k)} readings` : '')]], read: [`${SENS[k].v} = ${smoothN(k) ? `${smoothFn(k)}(${SENS[k].read})` : SENS[k].read};`] });
+    // Library v1.3.0: a range sensor read returns the latest finished measurement without waiting, and a new
+    // one arrives about every 60 ms (ultrasonic) or 33 ms (LIDAR). An average must take one sample per
+    // measurement, not one per pass of loop(), or it would average copies of the same reading.
+    const SAMPLE_MS = { us: 60, lidar: 35 };
+    for (const k of Object.keys(SENS)) if (u.sensors.has(k)) {
+      const v = SENS[k].v, n = smoothN(k);
+      const decl = [[`int ${v} = 0;`, SENS[k].note + (n ? `, averaged over ${n} readings` : '')]];
+      if (n && SAMPLE_MS[k]) {
+        decl.push([`unsigned long ${v}At = 0;`, `millis() when the last ${v} reading was added to the average`]);
+        inputs.push({ decl, read: [`if (millis() - ${v}At >= ${SAMPLE_MS[k]}) {   // the sensor has a new measurement about every ${SAMPLE_MS[k]} ms`, `  ${v}At = millis();`, `  ${v} = ${smoothFn(k)}(${SENS[k].read});`, '}'] });
+      } else inputs.push({ decl, read: [`${v} = ${n ? `${smoothFn(k)}(${SENS[k].read})` : SENS[k].read};`] });
+    }
     if (u.match) inputs.push({
       decl: [['unsigned long matchStart = 0;', 'millis() when the track closed'], ['unsigned long matchTime = 0;', 'ms since the track closed, 0 while it is open']],
       read: ['if (track == 1 && trackBefore == 0) matchStart = millis();   // the track just closed: the match starts', 'if (track == 1) matchTime = millis() - matchStart;', 'else matchTime = 0;'],
@@ -5270,7 +5356,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
         'Every machine returns to WAIT once the track has been open for 1 s, ready for the next match.',
         'A shorter dropout (a loose plug) pauses the outputs and the sequence carries on.',
         ...(tl.rowNames || []).some(Boolean) ? ['Subsystems: ' + [...new Set(order.map(b => rowName(tl, b.row)).filter(Boolean))].map(n => `${n} (${order.filter(b => rowName(tl, b.row) === n).map(b => b.name).join(', ')})`).join(', ') + '.'] : []],
-      settings: { compMode: true, debounce: 10, debounceOn: true, printStates: true, telemetry: true, trackHold: TRACK_HOLD_MS },
+      settings: { compMode: true, debounce: 5, debounceOn: true, printStates: true, telemetry: true, trackHold: TRACK_HOLD_MS },
       vars: tl.pre.map(v => ({ id: v.id, name: v.name, type: 'int', init: 0 })),
       machines: [], script: [],
     };
@@ -6141,7 +6227,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
       chk(st.compMode, v => st.compMode = v, 'Competition mode', 'Outputs run only while the track circuit is closed (robot.competitionMode)'),
       chk(st.printStates, v => st.printStates = v, 'Print states to Serial', 'Print a line to the Serial Monitor on every state change'),
       chk(st.telemetry !== false, v => st.telemetry = v, 'Telemetry', 'Stream the machines and variables over USB to the Hardware view in the Logic Sandbox (robot.telemetry and robot.watch, me2110 library v1.2.0)'),
-      el('span', { class: 'bdeb' }, chk(st.debounceOn, v => { st.debounceOn = v; if (v && !(+st.debounce > 0)) st.debounce = 10; }, 'Debounce switches', 'A switch must hold steady this long before a change counts (robot.debounceInputs)'),
+      el('span', { class: 'bdeb' }, chk(st.debounceOn, v => { st.debounceOn = v; if (v && !(+st.debounce > 0)) st.debounce = 5; }, 'Debounce switches', 'A switch must hold steady this long before a change counts (robot.debounceInputs)'),
         st.debounceOn ? [numIn(st.debounce, (v, h) => mut(() => st.debounce = Math.max(1, Math.round(v)), { hist: h }), { min: 1, max: 200, w: 56, label: 'Debounce window in ms' }), el('span', { class: 'bunit' }, 'ms')] : null));
     const vb = $('#bvars'); vb.textContent = '';
     vb.append(el('span', { class: 'bvlabel', title: 'Variables remember a value between loops. States change them (Set variable, Add to variable); arrows check them (Variable).' }, 'Variables'));
@@ -6362,7 +6448,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
   // ------------------------------------------------------------------ public
   function setProject(p, msg) {
     P = G.normalize(G.clone(p)); G.bumpSeq(P);
-    if (!P.settings) P.settings = { compMode: true, debounce: 10, printStates: true };
+    if (!P.settings) P.settings = { compMode: true, debounce: 5, printStates: true };
     if (!P.vars) P.vars = [];
     if (!Array.isArray(P.script)) P.script = [];
     selKey = 'p'; hist = []; hpos = -1; pushHist(); save();
@@ -7367,15 +7453,20 @@ void loop() {
 add({
   id: 'debounceInputs', group: 'Inputs', nav: 'debounceInputs()', title: 'robot.debounceInputs(ms)', keys: 'debounce bounce filter switch window chatter',
   sig: 'void debounceInputs(unsigned long ms)',
-  sum: 'Filters contact bounce inside `readButton()`. A new switch state counts only after the raw reading holds steady for the window.',
+  sum: 'Filters contact bounce for `readButton()`. A new switch state counts only after the switch has held steady for longer than the window.',
   demoHint: 'Hold the button, then change the window',
   demo(box) { return K.bounceDemo(box, { window: 10 }); },
-  params: [['ms', 'unsigned long', 'Window in milliseconds. 0 turns filtering off (the default). 10 to 20 suits most switches.']],
-  how: ['Call once in `setup()`. It applies to every `readButton()` and `trackCircuit()` call. It does not affect the [[competitionMode|competition mode]] gate, which has its own fixed 20 ms filter.', 'Each read compares the raw reading with the previous one. Any change restarts a timer. The reported state changes only after the timer passes the window.'],
+  params: [['ms', 'unsigned long', 'Window in milliseconds, up to 1000. 0 turns filtering off (the default). 5 suits most switches.']],
+  how: [
+    'Call once in `setup()`. It applies to every `readButton()` and `trackCircuit()` call. It does not affect the [[competitionMode|competition mode]] gate, which has its own fixed 20 ms filter.',
+    'With a window set, the library checks every switch once per millisecond in a timer (library v1.3.0). Any change restarts a count. The reported state changes only after the switch has read the same for longer than the window. Because the timer does the checking, the filter works the same however slow `loop()` is.',
+    'A press that is accepted and released between two `readButton()` calls is not lost: the next call returns 1 once. This applies while the sketch is reading that switch regularly (its last read was within 200 ms).',
+  ],
   watch: [
-    'An input that has not been read for longer than the window starts fresh: the next read returns the raw reading. A switch read only in some states never returns a stale value from earlier in the run.',
     'Every change is delayed by the window. A 20 ms window adds 20 ms before the sketch sees a press.',
-    'Presses shorter than the window are ignored.',
+    'Presses shorter than the window are ignored as bounce. To count a 10 ms press, use a window of 5.',
+    'A press that happens while the sketch is not reading that switch is not reported later. A switch read only in some states never returns a stale press from earlier in the run.',
+    'With the window at 0, `readButton()` returns the pin as it reads at that instant, bounce included.',
   ],
   trade: ['Longer windows reject more bounce and noise, but add delay and ignore short taps. Shorter windows react faster and let more bounce through.'],
   code: `#include <me2110.h>
@@ -7464,7 +7555,7 @@ function rangeDemo(box, kind) {
   const miss = () => none || (!us && dist > 1000);  // LIDAR: past about 1000 mm nothing reflects back
   let dist = us ? 80 : 400, none = false, unplug = false, phase = 'out', x = 0, wait = 0, result = null, loops = 0, init = !us;
   const cv = K.canvas(560, 150), call = K.call();
-  const sRet = K.stat(us ? 'readUltrasonic()' : 'readLIDAR()', '·'), sT = K.stat(us ? 'Echo time' : 'Read time', '·'), sB = K.stat('loop() paused', '·'), sR = K.stat('Max loop() rate', '·');
+  const sRet = K.stat(us ? 'readUltrasonic()' : 'readLIDAR()', '·'), sT = K.stat(us ? 'Echo time' : 'Read time', '·'), sB = K.stat('One measurement takes', '·'), sR = K.stat('New readings', '·');
   const dS = K.slider({ label: 'Target distance', min: us ? 2 : 30, max: us ? 400 : 1200, step: 1, value: dist, fmt: v => v + (us ? ' cm' : ' mm'), on: v => { dist = v; }, wide: true });
   const nT = K.toggle({ label: us ? 'No target in range' : 'Nothing reflects (no target)', value: false, on: v => { none = v; } });
   const uT = us ? null : K.toggle({ label: 'Sensor unplugged', value: false, on: v => { unplug = v; init = true; } });
@@ -7482,8 +7573,8 @@ function rangeDemo(box, kind) {
       init = false;
     }
     sRet.set(String(ret), ret < 0 ? 'bad' : (!us && ret >= 8190 ? 'warn' : 'good'));
-    sB.set(blocked.toFixed(blocked < 2 ? 2 : 0) + ' ms', blocked > 20 ? 'warn' : '');
-    sR.set(Math.floor(1000 / (blocked + 1)) + ' passes/s');
+    sB.set(blocked.toFixed(blocked < 2 ? 2 : 0) + ' ms');
+    sR.set(us ? 'about 16 per second' : 'about 30 per second');   // loop() does not wait: the call returns the latest one
   }
   function draw() {
     const g = cv.ctx; cv.clear();
@@ -7521,12 +7612,13 @@ add({
   returns: 'Distance in cm, about 2 to 400. **-1** when no echo arrives within 30 ms.',
   how: [
     'A 10 µs trigger pulse starts a burst of sound. The sensor holds its ECHO pin high until the echo returns. Distance = echo time × 0.0343 cm/µs ÷ 2.',
-    'The call waits for the echo, so `loop()` pauses: about 0.6 ms at 10 cm, 6 ms at 100 cm, and the full 30 ms when nothing echoes.',
+    'The call does not wait for the echo (library v1.3.0). The library times the echo in the background and the call returns the latest finished measurement. While the sketch keeps calling, a new measurement arrives about every 60 ms.',
+    'The first call, and the first call after a pause of more than 200 ms, waits for a fresh echo: about 6 ms at 100 cm, up to 30 ms when nothing echoes. A sketch that reads the sensor once still gets a current value.',
   ],
   watch: [
     '-1 is not a distance. `if (d < 20)` treats -1 as very close. Check `d >= 0` first, or use a filter that skips -1. See [[smooth|Smoothing and rejecting -1]].',
     'Soft, angled or narrow targets may not echo. Readings jump when the beam edge clips an object.',
-    'Reading on every pass slows `loop()`. When a reading every 50 ms is enough, read on a [[millis|millis()]] timer. See [[loop|How loop() runs]].',
+    'Two reads less than 60 ms apart return the same measurement. An average must take one reading every 60 ms on a [[millis|millis()]] timer, not several reads in a row. See [[smooth|Smoothing and rejecting -1]].',
   ],
   trade: ['Averaging several readings steadies the value but delays the response to a moving target.'],
   code: `#include <me2110.h>
@@ -7547,7 +7639,7 @@ void loop() {
 }
 `,
   script: [{ ref: 'match', t: 1, input: 'US', action: 'ramp', value: 10, dur: 5000 }, { ref: 'match', t: 8, input: 'US', action: 'notarget' }],
-  scriptNote: 'The input script moves a target from 100 cm to 10 cm, then removes it. From then on every read waits the full 30 ms, and Findings reports the slower loop.',
+  scriptNote: 'The input script moves a target from 100 cm to 10 cm, then removes it. The reading changes to -1 within about 120 ms, and `loop()` keeps its speed.',
   builder: { text: 'An **Ultrasonic** condition compares the distance with a number. Builder code skips -1 automatically (`ultrasonic >= 0 && ...`). **Smoothing** averages recent readings and skips failed reads.' },
   see: ['smooth', 'readLIDAR', 'loop'],
 });
@@ -7560,15 +7652,16 @@ add({
   demo(box) { return rangeDemo(box, 'lidar'); },
   returns: 'Distance in mm, about 30 to 1000. **8190** when nothing reflects the light back: no target within about 1000 mm, the LIDAR version of no echo. **-1** when the sensor fails to start or a read times out.',
   how: [
-    'The sensor times a pulse of infrared light. Each single-shot read takes about 33 ms, and `loop()` pauses for that time on every call.',
-    'The first call starts the sensor over I2C, which adds about 40 ms. A missing sensor makes the first call fail, and every later call returns -1.',
+    'The sensor times a pulse of infrared light and measures continuously, about every 33 ms. The call does not wait (library v1.3.0): it returns the latest finished measurement.',
+    'The first call starts the sensor over I2C and waits for the first measurement, about 75 ms in total. The first call after a pause of more than 200 ms waits about 33 ms for a fresh measurement.',
+    'A sensor that is missing or stops answering returns -1. The library tries to start it again once per second, so a sensor plugged back in recovers without a power cycle.',
   ],
   watch: [
-    'At 33 ms per read, `loop()` runs at most about 30 times per second when LIDAR is read on every pass. Switch presses shorter than that can be missed. See [[loop|How loop() runs]].',
+    'Two reads less than 33 ms apart return the same measurement. An average must take one reading every 35 ms on a [[millis|millis()]] timer. See [[smooth|Smoothing and rejecting -1]].',
     'Treat both -1 and 8190 as "no reading". A test such as `lidar < 150` is false for 8190 but true for -1, so check for -1 first.',
     'Dark or shiny surfaces and bright light shorten the range.',
   ],
-  trade: ['A narrower beam and finer resolution than the ultrasonic sensor, at about five times the time per read at short range.'],
+  trade: ['A narrower beam and finer resolution than the ultrasonic sensor, and about twice as many measurements per second. Shorter range: about 1 m, against about 4 m.'],
   code: `#include <me2110.h>
 me2110 robot(1);
 
@@ -8191,13 +8284,13 @@ add({
   demo(box) {
     const items = [
       ['btn', 'readButton() × 4', 0.004, true], ['pot', 'readPOT()', 0.02, true], ['ser', 'Serial.println() every pass', 0.03, false],
-      ['us', 'readUltrasonic(), target at 100 cm', 5.9, false], ['usn', 'readUltrasonic(), no target', 30, false], ['lidar', 'readLIDAR()', 33, false], ['del', 'delay(50)', 50, false],
+      ['us', 'readUltrasonic()', 0.01, false], ['lidar', 'readLIDAR()', 0.1, false], ['d5', 'delay(5)', 5, false], ['d20', 'delay(20)', 20, false], ['del', 'delay(50)', 50, false],
     ];
     const on = Object.fromEntries(items.map(i => [i[0], i[3]]));
     const cv = K.canvas(560, 110), sP = K.stat('One pass of loop()', ''), sR = K.stat('Passes per second', ''), sT = K.stat('20 ms switch taps seen', '');
     const tg = items.map(([id, label]) => K.toggle({ label, value: on[id], on: v => { on[id] = v; draw(); } }).el);
     box.append(cv.el, h('div', { class: 'lgrid2' }, tg), K.stats(sP, sR, sT));
-    const COL = { us: C.navy, usn: C.navy, lidar: C.bad, del: C.st, ser: C.teal, btn: C.good, pot: C.good };
+    const COL = { us: C.navy, lidar: C.navy, d5: C.bad, d20: C.bad, del: C.st, ser: C.teal, btn: C.good, pot: C.good };
     function draw() {
       const parts = [['base', 0.01]].concat(items.filter(i => on[i[0]]).map(i => [i[0], i[2]]));
       const pass = parts.reduce((a, p) => a + p[1], 0);
@@ -8224,12 +8317,12 @@ add({
   },
   how: [
     'A sketch does nothing between passes. Each input is read only when the line that reads it runs, so the time for one pass is the longest a sketch can take to notice a change.',
-    'Most calls finish in microseconds. Distance sensors and `delay()` wait for something, and the whole sketch waits with them.',
+    'Most calls finish in microseconds. `delay()` and `while` loops that wait for something hold up the whole sketch. The distance sensors do not: since library v1.3.0 they return the latest finished measurement without waiting.',
     'The sandbox counts at least 1 ms per pass, so a fast sketch shows about 1000 passes per second. Real hardware runs a short loop many times faster.',
   ],
   watch: [
-    'A switch tap shorter than one pass can fall between two reads and be missed.',
-    'Reading a distance sensor on every pass is usually more than needed. Reading on a [[millis|millis()]] timer, for example every 50 ms, keeps the rest of the sketch fast.',
+    'A switch tap shorter than one pass can fall between two reads and be missed. [[debounceInputs|debounceInputs()]] closes that gap: with a window set, a press that came and went between two reads is still reported once.',
+    'A distance sensor has a new measurement about every 60 ms (ultrasonic) or 33 ms (LIDAR). Reading it more often is harmless and returns the same value.',
     'Printing on every pass floods the Serial Monitor. See [[serial|Serial.print()]].',
   ],
   code: `#include <me2110.h>
@@ -8245,8 +8338,9 @@ void setup() {
 
 void loop() {
   passes = passes + 1;
-  int d = robot.readUltrasonic();   // try removing this line
+  int d = robot.readUltrasonic();   // returns the latest measurement without waiting
   robot.digital(1, d >= 0 && d < 20 ? 1 : 0);
+  delay(20);                        // try removing this line
 
   if (millis() - lastReport >= 1000) {
     Serial.print("passes per second: ");
@@ -8724,7 +8818,7 @@ add({
     'A failed read (-1) is not a distance. Averaging it in drags the result toward zero, which looks like an object suddenly very close. Skip -1 readings instead of storing them.',
     'If every recent read fails, there is no distance to report. Return -1 so the rest of the sketch can treat it as "no reading".',
   ],
-  watch: ['Averaging delays the response. With 5 readings, a step change takes about 5 reads to show fully. At 30 ms per read, that is 150 ms.', 'Check for -1 before any comparison, with or without smoothing: `if (d >= 0 && d < 20)`.'],
+  watch: ['Averaging delays the response. With 5 readings, a step change takes about 5 readings to show fully. At one reading every 60 ms, that is 300 ms.', 'Take one reading per measurement. The ultrasonic sensor has a new measurement about every 60 ms and the LIDAR about every 33 ms. Reads closer together return the same value, and an average of copies smooths nothing.', 'Check for -1 before any comparison, with or without smoothing: `if (d >= 0 && d < 20)`.'],
   trade: ['More readings: steadier, slower. Fewer readings: faster, noisier.', 'A median of 3 or 5 readings rejects single wild readings better than an average and keeps sharp steps, at the cost of a sort.'],
   code: `#include <me2110.h>
 me2110 robot(1);
@@ -8757,8 +8851,14 @@ void setup() {
   Serial.begin(9600);
 }
 
+int d = -1;                    // the smoothed distance
+unsigned long lastSample = 0;  // millis() when the last reading was added
+
 void loop() {
-  int d = smoothDistance(robot.readUltrasonic());
+  if (millis() - lastSample >= 60) {   // the sensor has a new measurement about every 60 ms
+    lastSample = millis();
+    d = smoothDistance(robot.readUltrasonic());
+  }
   if (d >= 0 && d < 20) {
     robot.moveMotor(1, 1, 0);
   } else {

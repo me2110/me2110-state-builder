@@ -46,13 +46,13 @@ add({
   demo(box) {
     const items = [
       ['btn', 'readButton() × 4', 0.004, true], ['pot', 'readPOT()', 0.02, true], ['ser', 'Serial.println() every pass', 0.03, false],
-      ['us', 'readUltrasonic(), target at 100 cm', 5.9, false], ['usn', 'readUltrasonic(), no target', 30, false], ['lidar', 'readLIDAR()', 33, false], ['del', 'delay(50)', 50, false],
+      ['us', 'readUltrasonic()', 0.01, false], ['lidar', 'readLIDAR()', 0.1, false], ['d5', 'delay(5)', 5, false], ['d20', 'delay(20)', 20, false], ['del', 'delay(50)', 50, false],
     ];
     const on = Object.fromEntries(items.map(i => [i[0], i[3]]));
     const cv = K.canvas(560, 110), sP = K.stat('One pass of loop()', ''), sR = K.stat('Passes per second', ''), sT = K.stat('20 ms switch taps seen', '');
     const tg = items.map(([id, label]) => K.toggle({ label, value: on[id], on: v => { on[id] = v; draw(); } }).el);
     box.append(cv.el, h('div', { class: 'lgrid2' }, tg), K.stats(sP, sR, sT));
-    const COL = { us: C.navy, usn: C.navy, lidar: C.bad, del: C.st, ser: C.teal, btn: C.good, pot: C.good };
+    const COL = { us: C.navy, lidar: C.navy, d5: C.bad, d20: C.bad, del: C.st, ser: C.teal, btn: C.good, pot: C.good };
     function draw() {
       const parts = [['base', 0.01]].concat(items.filter(i => on[i[0]]).map(i => [i[0], i[2]]));
       const pass = parts.reduce((a, p) => a + p[1], 0);
@@ -79,12 +79,12 @@ add({
   },
   how: [
     'A sketch does nothing between passes. Each input is read only when the line that reads it runs, so the time for one pass is the longest a sketch can take to notice a change.',
-    'Most calls finish in microseconds. Distance sensors and `delay()` wait for something, and the whole sketch waits with them.',
+    'Most calls finish in microseconds. `delay()` and `while` loops that wait for something hold up the whole sketch. The distance sensors do not: since library v1.3.0 they return the latest finished measurement without waiting.',
     'The sandbox counts at least 1 ms per pass, so a fast sketch shows about 1000 passes per second. Real hardware runs a short loop many times faster.',
   ],
   watch: [
-    'A switch tap shorter than one pass can fall between two reads and be missed.',
-    'Reading a distance sensor on every pass is usually more than needed. Reading on a [[millis|millis()]] timer, for example every 50 ms, keeps the rest of the sketch fast.',
+    'A switch tap shorter than one pass can fall between two reads and be missed. [[debounceInputs|debounceInputs()]] closes that gap: with a window set, a press that came and went between two reads is still reported once.',
+    'A distance sensor has a new measurement about every 60 ms (ultrasonic) or 33 ms (LIDAR). Reading it more often is harmless and returns the same value.',
     'Printing on every pass floods the Serial Monitor. See [[serial|Serial.print()]].',
   ],
   code: `#include <me2110.h>
@@ -100,8 +100,9 @@ void setup() {
 
 void loop() {
   passes = passes + 1;
-  int d = robot.readUltrasonic();   // try removing this line
+  int d = robot.readUltrasonic();   // returns the latest measurement without waiting
   robot.digital(1, d >= 0 && d < 20 ? 1 : 0);
+  delay(20);                        // try removing this line
 
   if (millis() - lastReport >= 1000) {
     Serial.print("passes per second: ");
@@ -579,7 +580,7 @@ add({
     'A failed read (-1) is not a distance. Averaging it in drags the result toward zero, which looks like an object suddenly very close. Skip -1 readings instead of storing them.',
     'If every recent read fails, there is no distance to report. Return -1 so the rest of the sketch can treat it as "no reading".',
   ],
-  watch: ['Averaging delays the response. With 5 readings, a step change takes about 5 reads to show fully. At 30 ms per read, that is 150 ms.', 'Check for -1 before any comparison, with or without smoothing: `if (d >= 0 && d < 20)`.'],
+  watch: ['Averaging delays the response. With 5 readings, a step change takes about 5 readings to show fully. At one reading every 60 ms, that is 300 ms.', 'Take one reading per measurement. The ultrasonic sensor has a new measurement about every 60 ms and the LIDAR about every 33 ms. Reads closer together return the same value, and an average of copies smooths nothing.', 'Check for -1 before any comparison, with or without smoothing: `if (d >= 0 && d < 20)`.'],
   trade: ['More readings: steadier, slower. Fewer readings: faster, noisier.', 'A median of 3 or 5 readings rejects single wild readings better than an average and keeps sharp steps, at the cost of a sort.'],
   code: `#include <me2110.h>
 me2110 robot(1);
@@ -612,8 +613,14 @@ void setup() {
   Serial.begin(9600);
 }
 
+int d = -1;                    // the smoothed distance
+unsigned long lastSample = 0;  // millis() when the last reading was added
+
 void loop() {
-  int d = smoothDistance(robot.readUltrasonic());
+  if (millis() - lastSample >= 60) {   // the sensor has a new measurement about every 60 ms
+    lastSample = millis();
+    d = smoothDistance(robot.readUltrasonic());
+  }
   if (d >= 0 && d < 20) {
     robot.moveMotor(1, 1, 0);
   } else {

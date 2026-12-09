@@ -480,15 +480,20 @@ void loop() {
 add({
   id: 'debounceInputs', group: 'Inputs', nav: 'debounceInputs()', title: 'robot.debounceInputs(ms)', keys: 'debounce bounce filter switch window chatter',
   sig: 'void debounceInputs(unsigned long ms)',
-  sum: 'Filters contact bounce inside `readButton()`. A new switch state counts only after the raw reading holds steady for the window.',
+  sum: 'Filters contact bounce for `readButton()`. A new switch state counts only after the switch has held steady for longer than the window.',
   demoHint: 'Hold the button, then change the window',
   demo(box) { return K.bounceDemo(box, { window: 10 }); },
-  params: [['ms', 'unsigned long', 'Window in milliseconds. 0 turns filtering off (the default). 10 to 20 suits most switches.']],
-  how: ['Call once in `setup()`. It applies to every `readButton()` and `trackCircuit()` call. It does not affect the [[competitionMode|competition mode]] gate, which has its own fixed 20 ms filter.', 'Each read compares the raw reading with the previous one. Any change restarts a timer. The reported state changes only after the timer passes the window.'],
+  params: [['ms', 'unsigned long', 'Window in milliseconds, up to 1000. 0 turns filtering off (the default). 5 suits most switches.']],
+  how: [
+    'Call once in `setup()`. It applies to every `readButton()` and `trackCircuit()` call. It does not affect the [[competitionMode|competition mode]] gate, which has its own fixed 20 ms filter.',
+    'With a window set, the library checks every switch once per millisecond in a timer (library v1.3.0). Any change restarts a count. The reported state changes only after the switch has read the same for longer than the window. Because the timer does the checking, the filter works the same however slow `loop()` is.',
+    'A press that is accepted and released between two `readButton()` calls is not lost: the next call returns 1 once. This applies while the sketch is reading that switch regularly (its last read was within 200 ms).',
+  ],
   watch: [
-    'An input that has not been read for longer than the window starts fresh: the next read returns the raw reading. A switch read only in some states never returns a stale value from earlier in the run.',
     'Every change is delayed by the window. A 20 ms window adds 20 ms before the sketch sees a press.',
-    'Presses shorter than the window are ignored.',
+    'Presses shorter than the window are ignored as bounce. To count a 10 ms press, use a window of 5.',
+    'A press that happens while the sketch is not reading that switch is not reported later. A switch read only in some states never returns a stale press from earlier in the run.',
+    'With the window at 0, `readButton()` returns the pin as it reads at that instant, bounce included.',
   ],
   trade: ['Longer windows reject more bounce and noise, but add delay and ignore short taps. Shorter windows react faster and let more bounce through.'],
   code: `#include <me2110.h>
@@ -577,7 +582,7 @@ function rangeDemo(box, kind) {
   const miss = () => none || (!us && dist > 1000);  // LIDAR: past about 1000 mm nothing reflects back
   let dist = us ? 80 : 400, none = false, unplug = false, phase = 'out', x = 0, wait = 0, result = null, loops = 0, init = !us;
   const cv = K.canvas(560, 150), call = K.call();
-  const sRet = K.stat(us ? 'readUltrasonic()' : 'readLIDAR()', '·'), sT = K.stat(us ? 'Echo time' : 'Read time', '·'), sB = K.stat('loop() paused', '·'), sR = K.stat('Max loop() rate', '·');
+  const sRet = K.stat(us ? 'readUltrasonic()' : 'readLIDAR()', '·'), sT = K.stat(us ? 'Echo time' : 'Read time', '·'), sB = K.stat('One measurement takes', '·'), sR = K.stat('New readings', '·');
   const dS = K.slider({ label: 'Target distance', min: us ? 2 : 30, max: us ? 400 : 1200, step: 1, value: dist, fmt: v => v + (us ? ' cm' : ' mm'), on: v => { dist = v; }, wide: true });
   const nT = K.toggle({ label: us ? 'No target in range' : 'Nothing reflects (no target)', value: false, on: v => { none = v; } });
   const uT = us ? null : K.toggle({ label: 'Sensor unplugged', value: false, on: v => { unplug = v; init = true; } });
@@ -595,8 +600,8 @@ function rangeDemo(box, kind) {
       init = false;
     }
     sRet.set(String(ret), ret < 0 ? 'bad' : (!us && ret >= 8190 ? 'warn' : 'good'));
-    sB.set(blocked.toFixed(blocked < 2 ? 2 : 0) + ' ms', blocked > 20 ? 'warn' : '');
-    sR.set(Math.floor(1000 / (blocked + 1)) + ' passes/s');
+    sB.set(blocked.toFixed(blocked < 2 ? 2 : 0) + ' ms');
+    sR.set(us ? 'about 16 per second' : 'about 30 per second');   // loop() does not wait: the call returns the latest one
   }
   function draw() {
     const g = cv.ctx; cv.clear();
@@ -634,12 +639,13 @@ add({
   returns: 'Distance in cm, about 2 to 400. **-1** when no echo arrives within 30 ms.',
   how: [
     'A 10 µs trigger pulse starts a burst of sound. The sensor holds its ECHO pin high until the echo returns. Distance = echo time × 0.0343 cm/µs ÷ 2.',
-    'The call waits for the echo, so `loop()` pauses: about 0.6 ms at 10 cm, 6 ms at 100 cm, and the full 30 ms when nothing echoes.',
+    'The call does not wait for the echo (library v1.3.0). The library times the echo in the background and the call returns the latest finished measurement. While the sketch keeps calling, a new measurement arrives about every 60 ms.',
+    'The first call, and the first call after a pause of more than 200 ms, waits for a fresh echo: about 6 ms at 100 cm, up to 30 ms when nothing echoes. A sketch that reads the sensor once still gets a current value.',
   ],
   watch: [
     '-1 is not a distance. `if (d < 20)` treats -1 as very close. Check `d >= 0` first, or use a filter that skips -1. See [[smooth|Smoothing and rejecting -1]].',
     'Soft, angled or narrow targets may not echo. Readings jump when the beam edge clips an object.',
-    'Reading on every pass slows `loop()`. When a reading every 50 ms is enough, read on a [[millis|millis()]] timer. See [[loop|How loop() runs]].',
+    'Two reads less than 60 ms apart return the same measurement. An average must take one reading every 60 ms on a [[millis|millis()]] timer, not several reads in a row. See [[smooth|Smoothing and rejecting -1]].',
   ],
   trade: ['Averaging several readings steadies the value but delays the response to a moving target.'],
   code: `#include <me2110.h>
@@ -660,7 +666,7 @@ void loop() {
 }
 `,
   script: [{ ref: 'match', t: 1, input: 'US', action: 'ramp', value: 10, dur: 5000 }, { ref: 'match', t: 8, input: 'US', action: 'notarget' }],
-  scriptNote: 'The input script moves a target from 100 cm to 10 cm, then removes it. From then on every read waits the full 30 ms, and Findings reports the slower loop.',
+  scriptNote: 'The input script moves a target from 100 cm to 10 cm, then removes it. The reading changes to -1 within about 120 ms, and `loop()` keeps its speed.',
   builder: { text: 'An **Ultrasonic** condition compares the distance with a number. Builder code skips -1 automatically (`ultrasonic >= 0 && ...`). **Smoothing** averages recent readings and skips failed reads.' },
   see: ['smooth', 'readLIDAR', 'loop'],
 });
@@ -673,15 +679,16 @@ add({
   demo(box) { return rangeDemo(box, 'lidar'); },
   returns: 'Distance in mm, about 30 to 1000. **8190** when nothing reflects the light back: no target within about 1000 mm, the LIDAR version of no echo. **-1** when the sensor fails to start or a read times out.',
   how: [
-    'The sensor times a pulse of infrared light. Each single-shot read takes about 33 ms, and `loop()` pauses for that time on every call.',
-    'The first call starts the sensor over I2C, which adds about 40 ms. A missing sensor makes the first call fail, and every later call returns -1.',
+    'The sensor times a pulse of infrared light and measures continuously, about every 33 ms. The call does not wait (library v1.3.0): it returns the latest finished measurement.',
+    'The first call starts the sensor over I2C and waits for the first measurement, about 75 ms in total. The first call after a pause of more than 200 ms waits about 33 ms for a fresh measurement.',
+    'A sensor that is missing or stops answering returns -1. The library tries to start it again once per second, so a sensor plugged back in recovers without a power cycle.',
   ],
   watch: [
-    'At 33 ms per read, `loop()` runs at most about 30 times per second when LIDAR is read on every pass. Switch presses shorter than that can be missed. See [[loop|How loop() runs]].',
+    'Two reads less than 33 ms apart return the same measurement. An average must take one reading every 35 ms on a [[millis|millis()]] timer. See [[smooth|Smoothing and rejecting -1]].',
     'Treat both -1 and 8190 as "no reading". A test such as `lidar < 150` is false for 8190 but true for -1, so check for -1 first.',
     'Dark or shiny surfaces and bright light shorten the range.',
   ],
-  trade: ['A narrower beam and finer resolution than the ultrasonic sensor, at about five times the time per read at short range.'],
+  trade: ['A narrower beam and finer resolution than the ultrasonic sensor, and about twice as many measurements per second. Shorter range: about 1 m, against about 4 m.'],
   code: `#include <me2110.h>
 me2110 robot(1);
 

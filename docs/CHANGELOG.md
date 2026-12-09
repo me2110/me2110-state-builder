@@ -4,6 +4,12 @@
 
 The State Builder moves out of the ME2110 Logic Sandbox into its own app, with a new Timeline mode. Up to sandbox v0.5 it was a page of the sandbox: see the [Logic Sandbox changelog](https://github.com/me2110/me2110-logic-sandbox/blob/main/docs/CHANGELOG.md) for its history.
 
+### Library v1.3.0 inputs
+- The simulator follows library v1.3.0: switches are filtered once per millisecond while a debounce window is set, a closure that comes and goes between two reads is reported once, and range sensor reads do not hold up `loop()`.
+- **Debounce default is 5 ms**, down from 10, for new timelines and diagrams. A window must be shorter than the shortest closure that should count, and 5 ms accepts a 10 ms closure. Saved work keeps the window it was saved with.
+- **Smoothing takes one reading per measurement.** A smoothed ultrasonic or LIDAR condition adds a reading to its average every 60 ms or 35 ms, the rate at which the sensor has a new measurement. Reading on every pass would average copies of one reading.
+- Learn pages are updated to match.
+
 ### Robustness (December 9, 2026)
 - **Track dropouts no longer restart a timeline.** A Timeline sketch treats the track as open only after it has been open for 1 s. A loose plug mid-match pauses the outputs (competition mode, within 20 ms) and the sequence carries on with the match clock still running. Before, a 50 ms dropout sent every block back to WAIT and the robot repeated its opening moves. All Timeline examples now pass the "Track dropout mid-match" stress test. State Builder diagrams are unchanged.
 - **Saved work survives app updates.** A timeline or diagram from an older version, a hand-edited file or damaged browser storage is repaired when opened: missing lists are filled in, and blocks, arrows or conditions that cannot be used are dropped. A file that still cannot be used is refused with a message and the open work is left alone. If the work saved in the browser cannot be read at all, the starter example opens, and the saved data is kept and offered as **Download unreadable timeline** or **Download unreadable diagram** in the ⋯ menu. Before, one missing field stopped the page from loading until site data was cleared.

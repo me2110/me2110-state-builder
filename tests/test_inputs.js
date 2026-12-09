@@ -1,0 +1,42 @@
+// Library v1.3.0 inputs in the simulator: timer-sampled switches and range sensor reads that do not
+// wait. Mirrors the firmware's desktop test (me2110/extras/hosttest): node tests/test_inputs.js
+const { compile } = require('../src/compiler.js');
+const { S, MS } = require('../src/runtime.js');
+const C = require('../src/checks.js');
+let fail = 0;
+const ok = (cond, msg) => { if (!cond) { fail++; console.log('  FAIL', msg); } else console.log('  ok  ', msg); };
+const M = [{ start: 2 * S, end: 42 * S }];
+const run = (src, extra, inputs) => C.runScenario(compile(src), { script: [], inputs: { switchBounce: false, us: { noise: false }, lidar: { noise: false }, ...(inputs || {}) }, matches: M, extra: extra || [], end: 12 * S });
+const H = '#include <me2110.h>\nme2110 robot;\n';
+// counts closures of switch 4 in the variable presses, with a loop() that takes slowMs per pass
+const counter = (windowMs, slowMs) => `${H}int presses = 0;\nint last = 0;\nvoid setup() { robot.debounceInputs(${windowMs}); robot.telemetry(true); robot.watch("presses", presses); }\nvoid loop() {\n  int now = robot.readButton(4);\n  if (now == 1 && last == 0) presses = presses + 1;\n  last = now;\n  ${slowMs ? `delay(${slowMs});` : ''}\n}\n`;
+const presses = sim => sim.prog.globals().presses;
+const pulse = (t, dur) => ({ ref: 'match', t, input: 'B4', action: 'pulse', dur });
+
+console.log('switches');
+ok(presses(run(counter(5, 30), [pulse(1.007, 10)])) === 1, '10 ms closure, loop() every 30 ms, window 5: counted once');
+ok(presses(run(counter(5, 45), [pulse(1.03, 10), pulse(1.13, 10), pulse(1.23, 10)])) === 3, 'three 10 ms closures 100 ms apart, loop() every 45 ms: all three counted');
+ok(presses(run(counter(5, 30), [pulse(1.007, 3)])) === 0, '3 ms closure is ignored as bounce');
+ok(presses(run(counter(10, 0), [pulse(1.007, 10)])) === 0, '10 ms closure with a 10 ms window is ignored: the window must be shorter than the closure');
+ok(presses(run(counter(5, 0), [pulse(1.0, 300)])) === 1, 'a held switch counts once');
+{ // the sketch stops reading the switch for a while: a closure in that gap is not reported late
+  const src = `${H}int presses = 0;\nint last = 0;\nvoid setup() { robot.debounceInputs(5); robot.telemetry(true); robot.watch("presses", presses); }\nvoid loop() {\n  if (millis() > 3500 && millis() < 4500) { delay(1); return; }\n  int now = robot.readButton(4);\n  if (now == 1 && last == 0) presses = presses + 1;\n  last = now;\n}\n`;
+  ok(presses(run(src, [pulse(2.0, 10)])) === 0, 'closure while the sketch was not reading the switch is not reported late');
+}
+
+console.log('range sensors');
+const rate = (call, inputs) => { const sim = run(`${H}int d = 0;\nvoid setup() { robot.competitionMode(true); }\nvoid loop() { d = ${call}; robot.digital(1, d >= 0 && d < 30 ? 1 : 0); }\n`, [], inputs); return { hz: sim.loopCount / 12, sim }; };
+{ const r = rate('robot.readUltrasonic()', { us: { cm: 100, noise: false } }); ok(r.hz > 900, `readUltrasonic() every pass, target at 100 cm: ${Math.round(r.hz)} passes per second`); }
+{ const r = rate('robot.readUltrasonic()', { us: { noTarget: true, noise: false } }); ok(r.hz > 900, `readUltrasonic() every pass, nothing in range: ${Math.round(r.hz)} passes per second`); }
+{ const r = rate('robot.readLIDAR()', { lidar: { mm: 400, noise: false } }); ok(r.hz > 850, `readLIDAR() every pass: ${Math.round(r.hz)} passes per second`); }
+{ const r = rate('robot.readLIDAR()', { lidar: { unplugged: true, noise: false } }); ok(r.hz > 850 && !(r.sim.tl.sig.D1 || []).some(e => e[1]), `readLIDAR() unplugged: ${Math.round(r.hz)} passes per second and -1 is never treated as close`); }
+{ // the reading follows a target that moves in, and the output reacts
+  const sim = run(`${H}void setup() { robot.competitionMode(true); }\nvoid loop() { int d = robot.readUltrasonic(); robot.digital(1, d >= 0 && d < 30 ? 1 : 0); }\n`, [{ ref: 'match', t: 1, input: 'US', action: 'ramp', value: 10, dur: 2000 }], { us: { cm: 100, noise: false } });
+  const on = (sim.tl.sig.D1 || []).find(e => e[1] === 1);
+  ok(on && on[0] > 3 * S && on[0] < 5.3 * S, `MOSFET 1 turns on as the target passes 30 cm (${on ? (on[0] / S).toFixed(2) : 'never'} s)`);
+}
+{ // several reads in one pass return the same measurement, and the sandbox says so
+  const sim = run(`${H}void setup() {}\nvoid loop() { long sum = 0; for (int i = 0; i < 5; i++) sum = sum + robot.readUltrasonic(); delay(5); }\n`, [], { us: { cm: 80, noise: false } });
+  ok([...sim.notes.values()].some(n => n.kind === 'sameread'), 'five reads in one pass of loop() raise the "same measurement" note');
+}
+console.log(fail ? `\n${fail} FAILED` : '\nall passed'); process.exit(fail ? 1 : 0);

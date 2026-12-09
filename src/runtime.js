@@ -16,7 +16,7 @@ function mulberry32(a) {
   return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-// ------------------------------------------------------------------ me2110 v1.1.0
+// ------------------------------------------------------------------ me2110 v1.3.0
 class Me2110 {
   constructor(rt) {
     this.rt = rt;
@@ -28,6 +28,11 @@ class Me2110 {
     this.blinkOn = [false, false, false]; this.blinkLast = [0, 0, 0];
     this.encCount = 0; this.encDir = 0; this.aLast = 0; this.bLast = 0;
     this.lidarInit = false; this.lidarReady = false;
+    // v1.3.0: switches sampled by the 1 kHz tick while a debounce window is set
+    this.inStable = new Array(10).fill(0); this.inCount = new Array(10).fill(0); this.inLatch = new Array(10).fill(false);
+    // v1.3.0: range sensors return the latest finished measurement without waiting
+    this.us = { ever: false, lastCall: 0, trig: -1e12, pending: null, last: -1 };
+    this.lidar = { ever: false, lastCall: 0, initAt: 0, poll: 0, next: 0, last: -1 };
     // constructor drives all outputs low
     for (const p of [33, 32, 28, 29, 31, 30, 23, 22, 7, 6, 5, 4]) rt.pinOut(p, 0, true);
   }
@@ -39,6 +44,16 @@ class Me2110 {
     this.rt.noteInputUse('B' + pin, line);
     if (this.debounceMs === 0) return reading;
     const now = this.millis();
+    // v1.3.0: the tick keeps the filtered state current. A closure that was accepted and ended since
+    // the last read counts once, but only while the sketch is polling this input (last read within 200 ms).
+    if (this.gateTimer) {
+      const stable = this.inStable[pin], latched = this.inLatch[pin];
+      this.inLatch[pin] = false;
+      const polling = this.everRead[pin] && ((now - this.lastCall[pin]) >>> 0) <= 200;
+      this.lastCall[pin] = now; this.everRead[pin] = true;
+      return (stable || (latched && polling)) ? 1 : 0;
+    }
+    // no timer free: the filter runs inside this call, as in v1.2.0
     if (!this.everRead[pin] || ((now - this.lastCall[pin]) >>> 0) > this.debounceMs) {
       this.stable[pin] = reading; this.lastReading[pin] = reading; this.lastChange[pin] = now; this.everRead[pin] = true;
     }
@@ -47,7 +62,28 @@ class Me2110 {
     if (((now - this.lastChange[pin]) >>> 0) > this.debounceMs) this.stable[pin] = reading;
     return this.stable[pin];
   }
-  debounceInputs(ms) { this.debounceMs = ms >>> 0; this.rt.config.debounceMs = this.debounceMs; }
+  debounceInputs(ms, line) {
+    this.debounceMs = Math.min(1000, ms >>> 0); this.rt.config.debounceMs = this.debounceMs;
+    for (let pin = 1; pin <= 9; pin++) { this.inStable[pin] = this.rt.digitalRead(BUTTON_PINS[pin]) ? 0 : 1; this.inCount[pin] = 0; this.inLatch[pin] = false; }
+    if (this.debounceMs) this.startTick('debounceInputs()', line);
+  }
+  // once per millisecond: a new state is accepted after more than debounceMs samples in a row
+  sampleInputs() {
+    const need = this.debounceMs;
+    for (let pin = 1; pin <= 9; pin++) {
+      const raw = this.rt.digitalRead(BUTTON_PINS[pin]) ? 0 : 1;
+      if (raw === this.inStable[pin]) { this.inCount[pin] = 0; continue; }
+      if (++this.inCount[pin] > need) { this.inStable[pin] = raw; this.inCount[pin] = 0; if (raw) this.inLatch[pin] = true; }
+    }
+  }
+  tick() { this.updateGate(); if (this.debounceMs) this.sampleInputs(); }
+  // the shared 1 kHz IntervalTimer: the competition gate and the switch sampling
+  startTick(who, line) {
+    if (this.gateTimer) return true;
+    this.gateTimer = this.rt.allocTimer(who, line);
+    if (this.gateTimer) this.rt.startPeriodic('gate', 1000, () => this.tick());
+    return this.gateTimer;
+  }
   trackCircuit(line) {
     if (this.compMode && !this.gateTimer) this.updateGate();
     return this.readButton(1, line);
@@ -60,14 +96,10 @@ class Me2110 {
       this.compMode = 1; this.gateOpen = false; this.gateCand = false; this.gateSince = this.millis();
       this.rt.recGate(false);
       this.applyAll();
-      if (!this.gateTimer) {
-        this.gateTimer = this.rt.allocTimer('competitionMode()', line);
-        if (this.gateTimer) this.rt.startPeriodic('gate', 1000, () => this.updateGate());
-        else this.rt.note('gatefallback', line, 'All four IntervalTimers are in use, so competition mode is updating only inside moveMotor(), digital() and trackCircuit() calls.');
-      }
+      if (!this.startTick('competitionMode()', line)) this.rt.note('gatefallback', line, 'All four IntervalTimers are in use, so competition mode is updating only inside moveMotor(), digital() and trackCircuit() calls.');
       this.rt.config.compMode = true;
     } else {
-      if (this.gateTimer) { this.rt.stopPeriodic('gate'); this.rt.freeTimer(); this.gateTimer = false; }
+      if (this.gateTimer && !this.debounceMs) { this.rt.stopPeriodic('gate'); this.rt.freeTimer(); this.gateTimer = false; }   // the debounce filter keeps the tick
       this.compMode = 0; this.gateOpen = true; this.rt.recGate(true); this.applyAll();
       this.rt.config.compMode = false;
     }
@@ -131,44 +163,87 @@ class Me2110 {
     this.applyMotor(mot);
   }
   readPOT() { this.rt.noteInputUse('POT'); return this.rt.analogRead(16); }
+  // v1.3.0: the echo is timed by a pin interrupt. While the sketch keeps calling, the sensor is pinged
+  // about every 60 ms and the call returns the latest finished measurement. The first call, and the first
+  // after a pause of more than 200 ms, pings and waits for the echo (up to about 30 ms).
+  usMeasure() {
+    const rt = this.rt, u = rt.inputs.us;
+    if (u.unplugged || u.noTarget || u.cm > 450 || (u.noise && rt.rand() < 0.02)) return null;   // noise: ~2% missed echoes
+    let cm = u.cm + (u.noise ? (rt.rand() * 2 - 1) * 0.5 : 0);   // noise: ±0.5 cm
+    if (cm < 2) cm = 2;
+    const dur = Math.floor(cm * 2 / 0.0343);
+    return { dur, cm: Math.trunc((dur * 0.0343) / 2) };
+  }
   *readUltrasonic(line) {
-    const rt = this.rt; rt.noteInputUse('US', line);
+    const rt = this.rt, U = this.us; rt.noteInputUse('US', line);
     const t0 = rt.now;
-    yield* rt.advance(12);
-    const u = rt.inputs.us;
-    let ret;
-    if (u.unplugged || u.noTarget || u.cm > 450 || (u.noise && rt.rand() < 0.02)) { yield* rt.advance(30000); ret = -1; }   // noise: ~2% missed echoes
-    else {
-      let cm = u.cm + (u.noise ? (rt.rand() * 2 - 1) * 0.5 : 0);   // noise: ±0.5 cm
-      if (cm < 2) cm = 2;
-      const dur = Math.floor(cm * 2 / 0.0343);
-      yield* rt.advance(dur);
-      ret = Math.trunc((dur * 0.0343) / 2);
+    const polling = U.ever && (t0 - U.lastCall) <= 200000;
+    // read twice in one pass of loop() (an averaging loop, usually): the second read is the same measurement
+    if (polling && rt.phase === 'loop' && U.loop === rt.loopCount) rt.note('sameread', line, 'readUltrasonic() is called more than once in the same pass of loop(). With library v1.3.0 it returns the latest finished measurement without waiting, and a new one arrives about every 60 ms, so reads this close together return the same value. To average, take one reading every 60 ms.');
+    U.loop = rt.loopCount;
+    U.lastCall = t0; U.ever = true;
+    if (!polling) {
+      yield* rt.advance(12);
+      U.trig = rt.now; U.pending = null;
+      const m = this.usMeasure();
+      if (!m) { yield* rt.advance(32000); U.last = -1; }
+      else { yield* rt.advance(450 + m.dur); U.last = m.cm; }
+      rt.recRead('US', U.last, line);
+      rt.blocked(line, rt.now - t0, 'readUltrasonic()');
+      return U.last;
     }
-    rt.recRead('US', ret, line);
-    rt.blocked(line, rt.now - t0, 'readUltrasonic()');
-    return ret;
+    if (U.pending && U.pending.m && t0 >= U.pending.at) { U.last = U.pending.m.cm; U.pending = null; rt.recRead('US', U.last, line); }
+    if (t0 - U.trig >= 60000) {
+      if (U.pending) { U.last = -1; rt.recRead('US', -1, line); }   // the last ping never came back
+      yield* rt.advance(12);
+      U.trig = rt.now;
+      const m = this.usMeasure();
+      U.pending = { m, at: m ? rt.now + 450 + m.dur : Infinity };
+    } else yield* rt.advance(2);
+    return U.last;
+  }
+  // v1.3.0: the sensor measures continuously, about every 33 ms, and the call returns the latest finished
+  // measurement. It asks the sensor whether a new one is ready at most every 5 ms. The first call, and the
+  // first after a pause of more than 200 ms, waits for a fresh measurement. A sensor that does not start or
+  // stops answering reads -1 and is started again once per second.
+  lidarValue() {
+    const rt = this.rt, L = rt.inputs.lidar;
+    if (L.noTarget || L.mm > 1000) return 8190;  // past about 1000 mm nothing reflects back: 8190, like no echo
+    return Math.max(0, Math.round(L.mm + (L.noise ? (rt.rand() * 2 - 1) * (1 + 0.02 * L.mm) : 0)));   // noise: ±(1 mm + 2%)
   }
   *readLIDAR(line) {
-    const rt = this.rt; rt.noteInputUse('LIDAR', line);
+    const rt = this.rt, D = this.lidar; rt.noteInputUse('LIDAR', line);
     const t0 = rt.now;
     const L = rt.inputs.lidar;
-    if (!this.lidarInit) {
-      this.lidarInit = true;
-      if (L.unplugged) { yield* rt.advance(2000); this.lidarReady = false; }
-      else { yield* rt.advance(40000); this.lidarReady = true; }
+    let polling = D.ever && (t0 - D.lastCall) <= 200000;
+    if (polling && rt.phase === 'loop' && D.loop === rt.loopCount) rt.note('sameread', line, 'readLIDAR() is called more than once in the same pass of loop(). With library v1.3.0 it returns the latest finished measurement without waiting, and a new one arrives about every 33 ms, so reads this close together return the same value. To average, take one reading every 35 ms.');
+    D.loop = rt.loopCount;
+    D.lastCall = t0; D.ever = true;
+    const lost = () => { D.last = -1; this.lidarReady = false; D.initAt = rt.now; rt.recRead('LIDAR', -1, line); };
+    const store = () => { D.last = this.lidarValue(); rt.recRead('LIDAR', D.last, line); };
+    if (!this.lidarReady && (!this.lidarInit || t0 - D.initAt >= 1000000)) {
+      this.lidarInit = true; D.last = -1;
+      if (L.unplugged) { yield* rt.advance(2000); this.lidarReady = false; rt.recRead('LIDAR', -1, line); }
+      else { yield* rt.advance(40000); this.lidarReady = true; D.next = rt.now + 33000; polling = false; }
+      D.initAt = rt.now;
     }
-    let ret;
-    if (!this.lidarReady) { yield* rt.advance(50); ret = -1; }
-    else if (L.unplugged) { yield* rt.advance(50000); ret = -1; }
-    else {
-      yield* rt.advance(33000);
-      if (L.noTarget || L.mm > 1000) ret = 8190;  // past about 1000 mm nothing reflects back: 8190, like no echo
-      else ret = Math.max(0, Math.round(L.mm + (L.noise ? (rt.rand() * 2 - 1) * (1 + 0.02 * L.mm) : 0)));   // noise: ±(1 mm + 2%)
-    }
-    rt.recRead('LIDAR', ret, line);
-    rt.blocked(line, rt.now - t0, 'readLIDAR()');
-    return ret;
+    if (this.lidarReady) {
+      if (!polling) {
+        if (L.unplugged) { yield* rt.advance(50000); lost(); }
+        else {
+          let t = D.next; while (t <= rt.now) t += 33000;   // a measurement left waiting in the sensor is dropped
+          yield* rt.advance(t - rt.now + 300);
+          store(); D.next = t + 33000; D.poll = rt.now;
+        }
+      } else if (t0 - D.poll >= 5000) {
+        D.poll = t0;
+        yield* rt.advance(120);
+        if (L.unplugged) lost();
+        else if (rt.now >= D.next) { yield* rt.advance(300); store(); while (D.next <= rt.now) D.next += 33000; }
+      } else yield* rt.advance(2);
+    } else yield* rt.advance(2);
+    if (rt.now - t0 >= 1000) rt.blocked(line, rt.now - t0, 'readLIDAR()');
+    return D.last;
   }
   doEncoder() {
     const rt = this.rt;

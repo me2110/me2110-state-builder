@@ -81,7 +81,8 @@ console.log('\n===== Normal match or rewind');
   const tl = TG.EXAMPLES[2];
   ok(!TG.validate(tl).some(x => x.sev === 'error'), 'REWIND may overlap SPOOL_OUT on Motor 2: they run in different modes');
   const a = run(tl, [], { buttons: { 6: false } });
-  ok(JSON.stringify(spans(a, 'M1')) === '[[0.51,4.51],[10.01,14.01]]' && JSON.stringify(spans(a, 'M2')) === '[[5.01,9.01]]', 'switch 6 open: the normal match runs: M1 ' + JSON.stringify(spans(a, 'M1')) + ' M2 ' + JSON.stringify(spans(a, 'M2')));
+  const close = (got, want) => got.length === want.length && got.every((g, i) => near(g[0], want[i][0]) && near(g[1], want[i][1]));   // the start depends on the debounce window by a few ms
+  ok(close(spans(a, 'M1'), [[0.5, 4.5], [10, 14]]) && close(spans(a, 'M2'), [[5, 9]]), 'switch 6 open: the normal match runs: M1 ' + JSON.stringify(spans(a, 'M1')) + ' M2 ' + JSON.stringify(spans(a, 'M2')));
   const b = run(tl, [{ ref: 'match', t: 6, input: 'B5', action: 'on' }], { buttons: { 6: true } });
   ok(spans(b, 'M1').length === 0, 'switch 6 closed: the robot does not drive');
   const m2 = spans(b, 'M2');
