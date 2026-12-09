@@ -30,7 +30,7 @@ The State Builder moves out of the ME2110 Logic Sandbox into its own app, with a
 - **Report figure** on both pages: a preview of a one-page SVG for design reports, portrait or landscape 8.5 x 11 in, with **Save SVG**.
 - State machines draw as flowcharts with a numbered tag on every arrow and a table of every trigger, one condition per line. The page picks the layout that keeps the text largest, and drops state notes only when that makes a crowded page clearly larger.
 - Timelines draw as a chart with subsystem rows, block tags and a table of every block.
-- **Export SVG** on the Analysis page saves the run's timeline, landscape.
+- **Report figure** on the Analysis page saves the run's timeline, landscape.
 - Patterns and line styles back up every color for black and white prints.
 - **Crop to the figure** (on by default) trims the empty page around a figure. It still fits on one 8.5 x 11 in page.
 

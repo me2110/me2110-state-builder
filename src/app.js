@@ -1092,7 +1092,7 @@
   // The rows and time range on screen, on a landscape page. Time counts from the match start in view.
   $('#tlsvgbtn').addEventListener('click', () => {
     const sim = app.sim;
-    if (!sim) { setStatus('Run a match first. Export SVG saves the timeline of a run.', 'warn'); return; }
+    if (!sim) { setStatus('Run a match first. Report figure saves the timeline of a run.', 'warn'); return; }
     buildRows();
     const t0 = app.view.t0, t1 = Math.min(app.view.t1, Math.max(sim.now, app.view.t0 + S));
     const ms = sim.tl.matches || [], m = ms.find(x => x.end >= t0 && x.start <= t1) || ms[0];

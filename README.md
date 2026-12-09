@@ -34,7 +34,7 @@ The code is generated and read only. **Code** shows it in a window, where clicki
 
 - **State machines:** each machine as a flowchart. Every arrow carries a numbered tag (T1, T2…), and a table beside or below it lists each tag's full trigger, one condition per line with AND or OR. Inputs, outputs, variables, settings and a key finish the page.
 - **Timeline:** the match as a chart with subsystem rows and tagged blocks (B1, B2…), and a table of every block's window, mode, start and stop.
-- **Run timeline:** **Export SVG** on the Analysis page saves the rows and time range on screen, landscape.
+- **Run timeline:** **Report figure** on the Analysis page saves the rows and time range on screen, landscape.
 
 Colors also carry patterns, line styles and labels, so the figures read in black and white. Text is Roboto, or Arial where Roboto is not installed.
 
