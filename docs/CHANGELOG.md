@@ -15,7 +15,7 @@ The State Builder moves out of the ME2110 Logic Sandbox into its own app, with a
 - Simulate runs the timeline in real time with a speed setting. A playhead shows match time, and each block shows waiting, running, done, halted or skipped.
 - Each block becomes one state machine (WAIT, RUN, DONE, HALTED, SKIPPED). Blocks that share an output share it through an output machine. Telemetry and competition mode are always on.
 - See as a state machine, or Open as a State Builder diagram, opens the timeline in State Builder mode.
-- Three examples, and a timeline saved in the sketch or as a .json file reopens.
+- Three examples (the third, Normal match or rewind, winds a spool back in after a run), and a timeline saved in the sketch or as a .json file reopens.
 
 ### State Builder mode
 - New condition: **Match time**, the time since the track closed.
@@ -25,6 +25,13 @@ The State Builder moves out of the ME2110 Logic Sandbox into its own app, with a
 ### Code
 - The code is read only and opens in a movable, resizable window. Clicking a line finds its block, state or arrow. Selecting a block marks its lines.
 - Open in Logic Sandbox, in the toolbars and the code window, sends the sketch to the Logic Sandbox in a new tab. A prominent Logic Sandbox link sits in the top bar.
+
+### Report figures
+- **Report figure** on both pages: a preview of a one-page SVG for design reports, portrait or landscape 8.5 x 11 in, with **Save SVG**.
+- State machines draw as flowcharts with a numbered tag on every arrow and a table of every trigger, one condition per line. The page picks the layout that keeps the text largest, and drops state notes only when that makes a crowded page clearly larger.
+- Timelines draw as a chart with subsystem rows, block tags and a table of every block.
+- **Export SVG** on the Analysis page saves the run's timeline, landscape.
+- Patterns and line styles back up every color for black and white prints.
 
 ### Tours
 - A short Timeline tour and the State Builder tour from the sandbox. Each opens the first time its mode opens, and the Tour button reopens the one for the mode on screen.

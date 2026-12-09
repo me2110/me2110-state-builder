@@ -276,7 +276,7 @@
       case 'motor': return `${OUT_LABEL[a.o]} ${a.dir === 'rev' ? 'reverse' : 'forward'} ${speedExpr(p, a, false)}`;
       case 'dout': return `${OUT_LABEL[a.o]} on`;
       case 'print': return `print "${a.text}"${a.val ? ' + ' + valName(p, a.val) : ''}`;
-      case 'set': { const v = varById(p, a.v); return `${v ? v.name : '?'} = ${v && v.type === 'bool' ? (a.val ? 'true' : 'false') : setRhs(p, a, false)}`; }
+      case 'set': { const v = varById(p, a.v); if (isSw(a.from) && !a.op) return `${v ? v.name : '?'} = switch ${a.from.slice(1)} (1 closed, 0 open)`; return `${v ? v.name : '?'} = ${v && v.type === 'bool' ? (a.val ? 'true' : 'false') : setRhs(p, a, false)}`; }
       case 'change': { const v = varById(p, a.v); return `${v ? v.name : '?'} ${a.val < 0 ? '- ' + -a.val : '+ ' + a.val}`; }
     }
     return '?';

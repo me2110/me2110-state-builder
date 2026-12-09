@@ -28,6 +28,16 @@ A timeline opens as a State Builder diagram, one machine per block (**See as a s
 
 The code is generated and read only. **Code** shows it in a window, where clicking a line finds its block, state or arrow. **Copy for Arduino IDE** copies the sketch with the timeline or diagram saved in a comment at the end, so opening the sketch here again restores it.
 
+## Report figures
+
+**Report figure** on the Timeline and State Builder pages opens a preview of a one-page figure for a design report, with **Save SVG**. Pages are 8.5 x 11 in, portrait or landscape, and scale down to fit one page.
+
+- **State machines:** each machine as a flowchart. Every arrow carries a numbered tag (T1, T2…), and a table beside or below it lists each tag's full trigger, one condition per line with AND or OR. Inputs, outputs, variables, settings and a key finish the page.
+- **Timeline:** the match as a chart with subsystem rows and tagged blocks (B1, B2…), and a table of every block's window, mode, start and stop.
+- **Run timeline:** **Export SVG** on the Analysis page saves the rows and time range on screen, landscape.
+
+Colors also carry patterns, line styles and labels, so the figures read in black and white. Text is Roboto, or Arial where Roboto is not installed.
+
 ## Tours and Learn
 
 Each mode has a guided tour that opens the first time the mode is opened. **Tour** in the top bar reopens the tour for the mode on screen. **Learn** has the library reference and mechatronics concepts, each with a live demo. Its example sketches open in the Logic Sandbox, and its concept patterns open in the State Builder.

@@ -254,7 +254,7 @@
         { name: 'PUSH', o: 'D1', row: 2, t0: 6, t1: 9, start: [{ k: 'button', n: 4, is: 'closed' }] },
       ],
     }),
-    example('Normal match or rewind', 'One sketch, two modes. Switch 6 is read the moment the track closes: open runs the normal match, closed runs REWIND, which winds the spool back in until its home switch (switch 5) closes. Rewind after a run by closing switch 6 and closing the track again, with no new upload.', {
+    example('Normal match or rewind', 'One sketch, two modes. Switch 6 is read the moment the track closes: open runs the normal match, closed runs REWIND, which winds the spool back in until its home switch (switch 5) closes. Rewind after a run by closing switch 6 and closing the track again, with no new upload. On the bench, close the track with a jumper across D37 and GND or a test track: competition mode keeps every output off until it closes.', {
       pre: [['rewind', 'b6']],
       rowNames: ['DRIVE', 'SPOOL', 'SPOOL_REWIND'],
       blocks: [
