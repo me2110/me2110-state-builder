@@ -14,6 +14,8 @@ for (const o of ['portrait', 'landscape']) {
   G.EXAMPLES.forEach(p => check(`state ${p.name} ${o}`, F.stateFigure(p, o)));
   TG.EXAMPLES.forEach(t => { check(`timeline ${t.name} ${o}`, F.timelineFigure(t, o)); check(`timeline as diagram ${t.name} ${o}`, F.stateFigure(TG.toProject(t), o)); });
 }
+// cropped: no taller than the figure, still no wider than the page
+for (const o of ['portrait', 'landscape']) G.EXAMPLES.forEach(p => { const svg = F.stateFigure(p, o, true), vb = /viewBox="0 0 (\d+) (\d+)"/.exec(svg); check(`cropped state ${p.name} ${o}`, svg.replace(/width="[\d.]+in"/, 'width="8.5in"')); ok(+vb[1] <= (o === 'portrait' ? 816 : 1056) && +vb[2] < (o === 'portrait' ? 1056 : 816), `cropped ${p.name} ${o}: ${vb[1]} x ${vb[2]}`); });
 // long conditions and many triggers on one arrow stay inside the table
 const p = G.clone(G.EXAMPLES[0]);
 const t = p.machines[0].trans[0];

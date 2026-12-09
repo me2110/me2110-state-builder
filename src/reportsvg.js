@@ -93,21 +93,24 @@
   // ------------------------------------------------------------------ page
   // body: SVG markup drawn at scale 1 in a content box of cw x ch, placed inside the margins and
   // scaled down when it is larger than the page. Returns the whole SVG document.
+  // o.crop: trim the empty space, so the SVG is only as large as the figure (still no larger than the page)
   function page(o) {
-    const [W, H] = PAGE[o.orient || 'portrait'];
-    const aw = W - 2 * MARGIN, ah = H - 2 * MARGIN - 14;
+    const [PW, PH] = PAGE[o.orient || 'portrait'];
+    const aw = PW - 2 * MARGIN, ah = PH - 2 * MARGIN - 14;
     const s = Math.min(1, aw / o.cw, ah / o.ch);
+    const M = o.crop ? 14 : MARGIN;
+    const W = o.crop ? Math.ceil(o.cw * s + 2 * M) : PW, H = o.crop ? Math.ceil(o.ch * s + 2 * M + 14) : PH;
     const foot = o.footer || '';
     return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${W / 96}in" height="${H / 96}in" viewBox="0 0 ${W} ${H}" font-family="${FONT}" font-size="10" fill="${INK}">
 <title>${esc(o.title || 'ME2110 figure')}</title>
 <defs>${patternDefs()}${R.arrowDefs()}${o.defs || ''}</defs>
 <rect width="${W}" height="${H}" fill="#fff"/>
-<g transform="translate(${MARGIN} ${MARGIN}) scale(${num(s)})">
+<g transform="translate(${M} ${M}) scale(${num(s)})">
 ${o.body}
 </g>
-${text(foot, { x: MARGIN, y: H - MARGIN + 4, size: 8, fill: MUTED })}
-${text('Page fits 8.5 x 11 in' + (s < 1 ? `, drawn at ${Math.round(s * 100)}%` : ''), { x: W - MARGIN, y: H - MARGIN + 4, size: 8, fill: MUTED, anchor: 'end' })}
+${text(foot, { x: M, y: H - M + 4, size: 8, fill: MUTED })}
+${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, drawn at ${Math.round(s * 100)}%` : ''), { x: W - M, y: H - M + 4, size: 8, fill: MUTED, anchor: 'end' })}
 </svg>`;
   }
   R.page = page;
@@ -172,7 +175,7 @@ ${text('Page fits 8.5 x 11 in' + (s < 1 ? `, drawn at ${Math.round(s * 100)}%` :
   // d = { title, sub, kind, rows, sim, t0, t1, mstart, stName, S }
   //   rows: the rows shown on the Analysis timeline (id, label, kind, src, unit, out)
   //   t0, t1: the time range in view (µs); mstart: match start (µs), the zero of the time axis
-  function match(d, orient = 'landscape') {
+  function match(d, orient = 'landscape', crop = false) {
     const [PW, PH] = PAGE[orient];
     const W = PW - 2 * MARGIN, S = d.S, sim = d.sim;
     const t0 = d.t0, t1 = Math.max(d.t1, d.t0 + 1);
@@ -187,7 +190,8 @@ ${text('Page fits 8.5 x 11 in' + (s < 1 ? `, drawn at ${Math.round(s * 100)}%` :
     const axisH = 26, legendH = 48;
     const avail = PH - 2 * MARGIN - 14 - y - axisH - legendH - 10;
     const need = shown.reduce((a, r) => a + base(r), 0);
-    const k = Math.max(0.6, Math.min(1.7, avail / need));
+    // cropped: rows keep their natural height instead of stretching to fill the page
+    const k = Math.max(0.6, Math.min(crop ? 1 : 1.7, avail / need));
     const rh = r => r.sep ? 6 : base(r) * k;
     // axis: match time when there is a match, otherwise time since power on
     const span = (t1 - t0) / S;
@@ -281,7 +285,7 @@ ${text('Page fits 8.5 x 11 in' + (s < 1 ? `, drawn at ${Math.round(s * 100)}%` :
     svg += `<g clip-path="url(#${clipId})">${plot}</g>`;
     svg += rect(X0, yAxis, PW2, H, `fill="none" stroke="${LINE}" stroke-width="0.8"`);
     // legend
-    let ly = yAxis + H + 18, lx = 0;
+    let ly = yAxis + H + 28, lx = 0;
     const key = (sw, label) => { const s = sw(lx, ly - 8) + text(label, { x: lx + 22, y: ly, size: 8.5 }); lx += 22 + measure(label, 8.5) + 16; if (lx > W - 120) { lx = 0; ly += 15; } return s; };
     svg += text('Key', { x: 0, y: ly - 12, size: 8.5, weight: 700, fill: MUTED });
     ly += 2;
@@ -295,7 +299,7 @@ ${text('Page fits 8.5 x 11 in' + (s < 1 ? `, drawn at ${Math.round(s * 100)}%` :
     svg += key((x, y2) => line(x + 8, y2, x + 8, y2 + 9, 'stroke="#ba1a1a" stroke-width="1.5"'), 'Failed sensor read');
     svg += key((x, y2) => line(x + 8, y2 - 1, x + 8, y2 + 10, `stroke="${INK}" stroke-width="1.2" stroke-dasharray="4 2"`), 'Match start and end');
     const ch = ly + 6;
-    return page({ orient, cw: W, ch, title: d.title, defs, body: svg, footer: d.footer || 'ME2110 robot run' });
+    return page({ orient, crop, cw: W, ch, title: d.title, defs, body: svg, footer: d.footer || 'ME2110 robot run' });
   }
   R.match = match;
 
@@ -309,9 +313,10 @@ ${text('Page fits 8.5 x 11 in' + (s < 1 ? `, drawn at ${Math.round(s * 100)}%` :
       dlg.id = 'figdlg'; dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-labelledby', 'figtitle');
       dlg.innerHTML = `<div class="figcard"><div class="fighead"><b id="figtitle"></b><span class="figsub" id="figsub"></span><span style="flex:1"></span>
         <label class="figor">Page <select id="figorient" aria-label="Page orientation"><option value="portrait">Portrait 8.5 × 11</option><option value="landscape">Landscape 11 × 8.5</option></select></label>
+        <label class="figor"><input type="checkbox" id="figcrop" checked> Crop to the figure</label>
         <button id="figsave" class="btn primary">Save SVG</button><button id="figclose" class="btn" aria-label="Close the preview">Close</button></div>
         <div class="figbody" id="figbody" tabindex="0" aria-label="Figure preview"></div>
-        <p class="fignote">An SVG stays sharp at any size. Insert it in Word or Google Docs as a picture, or open it in a browser to print. It uses Roboto, or Arial where Roboto is not installed.</p></div>`;
+        <p class="fignote">Crop to the figure trims the empty page around it, and the figure still fits on one page. An SVG stays sharp at any size. Insert it in Word or Google Docs as a picture, or open it in a browser to print. It uses Roboto, or Arial where Roboto is not installed.</p></div>`;
       document.body.appendChild(dlg);
       const st = document.createElement('style');
       st.textContent = `#figdlg{position:fixed;inset:0;z-index:60;background:rgba(16,24,40,.45);display:none;align-items:center;justify-content:center;padding:16px}
@@ -329,23 +334,27 @@ ${text('Page fits 8.5 x 11 in' + (s < 1 ? `, drawn at ${Math.round(s * 100)}%` :
       dlg.querySelector('#figclose').addEventListener('click', close);
     }
     let svg = '', orient = o.orient || 'portrait';
-    const sel = dlg.querySelector('#figorient');
+    const sel = dlg.querySelector('#figorient'), cropBox = dlg.querySelector('#figcrop');
+    cropBox.checked = R.crop !== false;
     const draw = () => {
-      svg = o.render(orient);
+      svg = o.render(orient, cropBox.checked);
       const box = dlg.querySelector('#figbody');
       box.innerHTML = svg.replace(/^<\?xml[^>]*>\s*/, '');
       const el = box.querySelector('svg');
-      const [W, H] = PAGE[orient], fit = Math.min((box.clientWidth - 36) / W, (box.clientHeight - 36) / H);
-      el.style.width = Math.max(320, Math.floor(W * Math.max(0.4, fit))) + 'px';
+      // as large as the window allows, up to twice its printed size
+      const [, , vw, vh] = el.getAttribute('viewBox').split(' ').map(Number);
+      const fit = Math.min(2, (box.clientWidth - 36) / vw, (box.clientHeight - 36) / vh);
+      el.style.width = Math.max(240, Math.floor(vw * Math.max(0.3, fit))) + 'px';
     };
     sel.value = orient;
     sel.onchange = () => { orient = sel.value; draw(); };
+    cropBox.onchange = () => { R.crop = cropBox.checked; draw(); };
     dlg.querySelector('#figtitle').textContent = o.title;
     dlg.querySelector('#figsub').textContent = o.sub || '';
     dlg.querySelector('#figsave').onclick = () => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-      a.download = `${o.name || 'figure'}-${orient}.svg`;
+      a.download = `${o.name || 'figure'}${cropBox.checked ? '' : '-' + orient}.svg`;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       if (o.onSave) o.onSave(a.download);

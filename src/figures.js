@@ -290,7 +290,7 @@
     y += 6;
     return { body, ch: y };
   }
-  F.stateFigure = (p, orient = 'portrait') => {
+  F.stateFigure = (p, orient = 'portrait', crop = false) => {
     const r = R(), W = r.PAGE[orient][0] - 2 * r.MARGIN;
     // try every layout, full and compact; compact (no state notes) only wins when it is clearly larger
     const opts = [];
@@ -299,7 +299,7 @@
       if (L) opts.push({ ...L, score: r.scaleFor(orient, W, L.ch) - (compact ? 0.1 : 0) - (l === 'cols3' ? 0.03 : 0) });
     }
     const best = opts.sort((a, b) => b.score - a.score)[0];
-    return r.page({ orient, cw: W, ch: best.ch, title: (p.name || 'Robot program') + ': state machine diagram', body: best.body, footer: `${p.name || 'Robot program'}  ·  state machine diagram  ·  made with the ME2110 State Builder` });
+    return r.page({ orient, crop, cw: W, ch: best.ch, title: (p.name || 'Robot program') + ': state machine diagram', body: best.body, footer: `${p.name || 'Robot program'}  ·  state machine diagram  ·  made with the ME2110 State Builder` });
   };
 
   // ================================================================== timeline
@@ -393,9 +393,9 @@
     y += notes.length * 11 + 4;
     return { body, ch: y };
   }
-  F.timelineFigure = (tl, orient = 'landscape') => {
+  F.timelineFigure = (tl, orient = 'landscape', crop = false) => {
     const r = R(), W = r.PAGE[orient][0] - 2 * r.MARGIN;
     const L = timelineLayout(tl, W);
-    return r.page({ orient, cw: W, ch: L.ch, title: (tl.name || 'Robot program') + ': timeline', body: L.body, footer: `${tl.name || 'Robot program'}  ·  timeline  ·  made with the ME2110 State Builder` });
+    return r.page({ orient, crop, cw: W, ch: L.ch, title: (tl.name || 'Robot program') + ': timeline', body: L.body, footer: `${tl.name || 'Robot program'}  ·  timeline  ·  made with the ME2110 State Builder` });
   };
 })();

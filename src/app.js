@@ -1101,7 +1101,7 @@
     const slug = (title.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'robot') + '-run';
     window.SandboxReport.preview({
       title: 'Report figure: run timeline', sub: `${rows.filter(r => !r.sep && r.kind !== 'loops').length} rows, ${((t1 - t0) / S).toFixed(1)} s shown`, name: slug, orient: 'landscape',
-      render: orient => window.SandboxReport.match({ title, sub: `Timeline of a run  ·  ${kind}  ·  me2110 library v1.2.0`, kind, rows, sim, t0, t1, mstart: m ? m.start : 0, stName, S, footer: `${title}  ·  run timeline  ·  ${kind}` }, orient),
+      render: (orient, crop) => window.SandboxReport.match({ title, sub: `Timeline of a run  ·  ${kind}  ·  me2110 library v1.2.0`, kind, rows, sim, t0, t1, mstart: m ? m.start : 0, stName, S, footer: `${title}  ·  run timeline  ·  ${kind}` }, orient, crop),
       onSave: f => setStatus(`Saved ${f}. Insert it in a report as a picture.`, 'good'),
     });
   });
@@ -1457,7 +1457,7 @@
     if (!tl.blocks.length) { setStatus('Add a block first. The figure shows the blocks on the timeline.', 'warn'); return; }
     window.SandboxReport.preview({
       title: 'Report figure: timeline', sub: `${tl.blocks.length} blocks, with a table of every start and stop`, name: slugOf(tl.name) + '-timeline', orient: 'landscape',
-      render: orient => window.SandboxFigures.timelineFigure(tl, orient),
+      render: (orient, crop) => window.SandboxFigures.timelineFigure(tl, orient, crop),
       onSave: f => setStatus(`Saved ${f}. Insert it in a report as a picture.`, 'good'),
     });
   });
@@ -1467,7 +1467,7 @@
     const errs = SB.fresh() && SB.problems().filter(x => x.sev === 'error');
     window.SandboxReport.preview({
       title: 'Report figure: state machines', sub: `${p.machines.length} machine${p.machines.length === 1 ? '' : 's'}, every trigger numbered${errs && errs.length ? `. ${errs.length} problem${errs.length > 1 ? 's' : ''} in the diagram still need fixing.` : ''}`, name: slugOf(p.name) + '-state-machines', orient: 'portrait',
-      render: orient => window.SandboxFigures.stateFigure(p, orient),
+      render: (orient, crop) => window.SandboxFigures.stateFigure(p, orient, crop),
       onSave: f => setStatus(`Saved ${f}. Insert it in a report as a picture.`, 'good'),
     });
   });
