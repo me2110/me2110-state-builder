@@ -16,7 +16,7 @@
   const OPS = ['<', '<=', '>', '>=', '==', '!='];
   const OP_WORD = { '<': 'below', '<=': 'at or below', '>': 'above', '>=': 'at or above', '==': 'equal to', '!=': 'not equal to' };
   const RESERVED = new Set(('robot track pot ultrasonic lidar encoder setup loop millis micros delay true false int bool long unsigned float double char void const static enum switch case break default if else while for do return Serial String ' +
-    'button1 button2 button3 button4 button5 button6 button7 button8 button9 timeInState next encHandler trackHeld trackSeen trackBefore matchStart matchTime').split(' '));
+    'button1 button2 button3 button4 button5 button6 button7 button8 button9 timeInState next encHandler trackHeld trackSeen trackSince trackRaw trackBefore matchStart matchTime').split(' '));
   // Names the Arduino IDE's compiler rejects (C++ keywords, core macros, core and C library functions):
   // the same lists the simulator checks, so a name refused here is never a surprise at upload. A few more
   // that some core versions declare are refused here too, since another name costs nothing.
@@ -498,7 +498,7 @@
     if (u.track && trackHold) {
       const t = digitalIn('track', 'track circuit', 'trackHeld()', 'track');
       t.decl[0][1] = `track circuit: 1 = closed, 0 = open. Stays 1 through dropouts shorter than ${trackHold} ms`;
-      t.decl.push(['unsigned long trackSeen = 0;', 'millis() when the track last read closed']);
+      t.decl.push(['unsigned long trackSeen = 0;', 'millis() when the track last read closed'], ['unsigned long trackSince = 0;', 'millis() when this closing began'], ['int trackRaw = 0;', 'the track as the library read it last pass']);
       inputs.push(t);
     } else if (u.track) inputs.push(digitalIn('track', 'track circuit', 'robot.trackCircuit()', 'track'));
     for (const n of [...u.buttons].sort((a, b) => a - b)) inputs.push(digitalIn('button' + n, 'switch ' + n, `robot.readButton(${n})`, 'b' + n));
@@ -518,13 +518,19 @@
       E('// ---------- Track circuit, with short dropouts ignored ----------', 'in');
       E(`// Returns 1 while the track is closed, and keeps returning 1 until it has been open for ${trackHold} ms.`, 'in');
       E('// A loose plug mid-match then pauses the robot without restarting its sequence: competition mode', 'in');
-      E('// still turns every output off within 20 ms, and the match clock keeps running.', 'in');
+      E('// still turns every output off within 20 ms, and the match clock keeps running. Timed moves lose', 'in');
+      E('// the time the dropout lasted.', 'in');
+      E('// Only a closing that lasted 200 ms or more is held. A brief short of the plugs during setup', 'in');
+      E('// ends as soon as it opens, so it can never be mistaken for the start of the match.', 'in');
       E('int trackHeld() {', 'in');
-      E('  if (robot.trackCircuit() == 1) {', 'in');
+      E('  int now = robot.trackCircuit();', 'in');
+      E('  if (now == 1 && trackRaw == 0 && track == 0) trackSince = millis();   // a new closing begins', 'in');
+      E('  trackRaw = now;', 'in');
+      E('  if (now == 1) {', 'in');
       E('    trackSeen = millis();', 'in');
       E('    return 1;', 'in');
       E('  }', 'in');
-      E(`  if (track == 1 && millis() - trackSeen < ${trackHold}) return 1;   // a dropout, not the end of the match`, 'in');
+      E(`  if (track == 1 && trackSeen - trackSince >= 200 && millis() - trackSeen < ${trackHold}) return 1;   // a dropout, not the end of the match`, 'in');
       E('  return 0;', 'in');
       E('}', 'in');
       E('', '');

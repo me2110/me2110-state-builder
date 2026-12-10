@@ -125,6 +125,8 @@ console.log('track dropout');
 for (const ex of TG.EXAMPLES) {
   const res = C.stressTests(compile(G.generate(TG.toProject(TG.clone(ex))).code), [], {}).find(t => t.name === 'Track dropout mid-match');
   ok(res && res.status === 'pass', `${ex.name}: the sequence carries on through a dropout`);
+  const bump = C.stressTests(compile(G.generate(TG.toProject(TG.clone(ex))).code), [], {}).find(t => t.name === 'Bump before the match');
+  ok(bump && bump.status === 'pass', `${ex.name}: a 15 ms short 10 s or 0.5 s before the start does not shift the timeline: ${bump && bump.summary.slice(0, 90)}`);
 }
 
 // ---- damaged and older saves: repaired or refused, never an exception

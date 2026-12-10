@@ -4015,19 +4015,27 @@ function stressTests(compiled, script, inputs) {
     }
     return { status: 'pass', summary: 'The sketch kept its sequence through dropouts of 50 ms and 0.5 s. Outputs paused for the dropouts only.', lines: [] };
   });
-  add('Bump before the match', 'The banana plugs short for 15 ms while being handled during setup, 10 s before activation.', () => {
+  // Two shorts of the banana plugs: 10 s before activation, then 0.5 s before (a hand still near the
+  // robot as the track closes). The second catches a sketch that counts the short as the start of the match.
+  add('Bump before the match', 'The banana plugs short for 15 ms while being handled during setup: 10 s before activation, then 0.5 s before.', () => {
     if (freeRunning) return skipFree();
     const MB = standardMatch(12);
-    const extra = [{ ref: 'power', t: 2.0, input: 'TRACK', action: 'pulse', dur: 15 }];
-    const sim = runScenario(compiled, { ...base, matches: MB, extra, end: MB[0].end + 3 * S });
-    if (sim.error) return { status: 'flag', summary: sim.error.message, lines: [sim.error.line] };
-    const d = firstDivergence(baseline, M[0].start, sim, MB[0].start);
-    const early = OUT_IDS.map(id => (sim.tl.cmd[id] || []).find(e => e[0] > 2 * S && e[0] < MB[0].start && e[1] !== 0)).find(Boolean);
-    const earlyPhys = OUT_IDS.some(id => (sim.tl.sig[id] || []).some(e => e[0] > 2 * S && e[0] < MB[0].start && e[1] !== 0));
-    if (!d && !earlyPhys) return { status: 'pass', summary: early ? 'The sketch reacted to the bump, but competition mode kept the outputs off and the match itself was unaffected.' : 'The bump did not affect the match.', lines: [] };
-    if (!d && earlyPhys) return { status: 'flag', summary: 'The short made outputs move during setup, which is a false start and requires gauging again. Enable competition mode, and make the start condition ignore short pulses.', lines: [] };
-    const st = info.stateVars.map(sv => (sim.tl.state[sv.name] || []).find(e => e[0] >= 2 * S && e[0] < 2.2 * S)).find(Boolean);
-    return { status: 'flag', summary: `A 15 ms short of the banana plugs during setup changed the run. ${st ? `The sketch started its sequence during the bump (line ${st[2]}). ` : ''}${d ? describeDiv(d, 'clean', 'after bump') : ''} Check whether the start condition latches on a short pulse (it should ignore pulses shorter than a real activation, or reset if the track opens again), and whether any timer runs from power-up instead of from activation.`, lines: [st && st[2], d && d.b && d.b.line].filter(Boolean), sim, at: MB[0].start };
+    for (const before of [10, 0.5]) {
+      const tb = 12 - before;
+      const extra = [{ ref: 'power', t: tb, input: 'TRACK', action: 'pulse', dur: 15 }];
+      const sim = runScenario(compiled, { ...base, matches: MB, extra, end: MB[0].end + 3 * S });
+      if (sim.error) return { status: 'flag', summary: sim.error.message, lines: [sim.error.line] };
+      const d = firstDivergence(baseline, M[0].start, sim, MB[0].start);
+      const earlyPhys = OUT_IDS.some(id => (sim.tl.sig[id] || []).some(e => e[0] > tb * S && e[0] < MB[0].start && e[1] !== 0));
+      if (!d && earlyPhys) return { status: 'flag', summary: `A 15 ms short ${before} s before activation made outputs move during setup, which is a false start and requires gauging again. Enable competition mode, and make the start condition ignore short pulses.`, lines: [] };
+      if (!d) continue;
+      const st = info.stateVars.map(sv => (sim.tl.state[sv.name] || []).find(e => e[0] >= tb * S && e[0] < (tb + 0.2) * S)).find(Boolean);
+      const why = before > 1
+        ? 'Check whether the start condition latches on a short pulse (it should ignore pulses shorter than a real activation, or reset if the track opens again), and whether any timer runs from power-up instead of from activation.'
+        : 'The sketch took the short as the start of the match and did not reset before the real start, so its sequence ran early. Make the start ignore closings shorter than about 0.2 s.';
+      return { status: 'flag', summary: `A 15 ms short ${before} s before activation changed the run. ${st ? `The sketch started its sequence during the bump (line ${st[2]}). ` : ''}${describeDiv(d, 'clean', 'after bump')} ${why}`, lines: [st && st[2], d.b && d.b.line].filter(Boolean), sim, at: MB[0].start };
+    }
+    return { status: 'pass', summary: 'Shorts 10 s and 0.5 s before activation did not affect the match.', lines: [] };
   });
   add('Long wait before activation', 'Power is connected 3 minutes before activation, as during the setup window and the wait for the start.', () => {
     if (freeRunning) return skipFree();
@@ -4340,7 +4348,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
   const OPS = ['<', '<=', '>', '>=', '==', '!='];
   const OP_WORD = { '<': 'below', '<=': 'at or below', '>': 'above', '>=': 'at or above', '==': 'equal to', '!=': 'not equal to' };
   const RESERVED = new Set(('robot track pot ultrasonic lidar encoder setup loop millis micros delay true false int bool long unsigned float double char void const static enum switch case break default if else while for do return Serial String ' +
-    'button1 button2 button3 button4 button5 button6 button7 button8 button9 timeInState next encHandler trackHeld trackSeen trackBefore matchStart matchTime').split(' '));
+    'button1 button2 button3 button4 button5 button6 button7 button8 button9 timeInState next encHandler trackHeld trackSeen trackSince trackRaw trackBefore matchStart matchTime').split(' '));
   // Names the Arduino IDE's compiler rejects (C++ keywords, core macros, core and C library functions):
   // the same lists the simulator checks, so a name refused here is never a surprise at upload. A few more
   // that some core versions declare are refused here too, since another name costs nothing.
@@ -4822,7 +4830,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
     if (u.track && trackHold) {
       const t = digitalIn('track', 'track circuit', 'trackHeld()', 'track');
       t.decl[0][1] = `track circuit: 1 = closed, 0 = open. Stays 1 through dropouts shorter than ${trackHold} ms`;
-      t.decl.push(['unsigned long trackSeen = 0;', 'millis() when the track last read closed']);
+      t.decl.push(['unsigned long trackSeen = 0;', 'millis() when the track last read closed'], ['unsigned long trackSince = 0;', 'millis() when this closing began'], ['int trackRaw = 0;', 'the track as the library read it last pass']);
       inputs.push(t);
     } else if (u.track) inputs.push(digitalIn('track', 'track circuit', 'robot.trackCircuit()', 'track'));
     for (const n of [...u.buttons].sort((a, b) => a - b)) inputs.push(digitalIn('button' + n, 'switch ' + n, `robot.readButton(${n})`, 'b' + n));
@@ -4842,13 +4850,19 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
       E('// ---------- Track circuit, with short dropouts ignored ----------', 'in');
       E(`// Returns 1 while the track is closed, and keeps returning 1 until it has been open for ${trackHold} ms.`, 'in');
       E('// A loose plug mid-match then pauses the robot without restarting its sequence: competition mode', 'in');
-      E('// still turns every output off within 20 ms, and the match clock keeps running.', 'in');
+      E('// still turns every output off within 20 ms, and the match clock keeps running. Timed moves lose', 'in');
+      E('// the time the dropout lasted.', 'in');
+      E('// Only a closing that lasted 200 ms or more is held. A brief short of the plugs during setup', 'in');
+      E('// ends as soon as it opens, so it can never be mistaken for the start of the match.', 'in');
       E('int trackHeld() {', 'in');
-      E('  if (robot.trackCircuit() == 1) {', 'in');
+      E('  int now = robot.trackCircuit();', 'in');
+      E('  if (now == 1 && trackRaw == 0 && track == 0) trackSince = millis();   // a new closing begins', 'in');
+      E('  trackRaw = now;', 'in');
+      E('  if (now == 1) {', 'in');
       E('    trackSeen = millis();', 'in');
       E('    return 1;', 'in');
       E('  }', 'in');
-      E(`  if (track == 1 && millis() - trackSeen < ${trackHold}) return 1;   // a dropout, not the end of the match`, 'in');
+      E(`  if (track == 1 && trackSeen - trackSince >= 200 && millis() - trackSeen < ${trackHold}) return 1;   // a dropout, not the end of the match`, 'in');
       E('  return 0;', 'in');
       E('}', 'in');
       E('', '');
@@ -6161,7 +6175,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
       // Ride through track dropouts: needs competition mode, which keeps the outputs off once the track opens
       (() => {
         const hold = +st.trackHold > 0, can = !!st.compMode;
-        const tip = can ? 'A track dropout shorter than this does not end the match: the outputs pause (competition mode) and the machines carry on. The track must stay open this long before the machines see it open.'
+        const tip = can ? 'A track dropout shorter than this does not end the match: the outputs pause (competition mode) and the machines carry on, with their timers still running, so a timed move loses the time the dropout lasted. The track must stay open this long before the machines see it open. A closing shorter than 0.2 s, like a short of the plugs during setup, is never held.'
           : 'Needs competition mode. Without it, the robot would keep running after the match ends while the sketch waits out the dropout.';
         const box2 = el('span', { class: 'bdeb' + (can ? '' : ' off'), title: tip },
           el('label', { title: tip }, el('input', { type: 'checkbox', checked: hold && can, disabled: !can, onchange: e => mut(() => { if (e.target.checked) st.trackHold = +st.trackHoldLast || 1000; else { if (+st.trackHold > 0) st.trackHoldLast = st.trackHold; st.trackHold = 0; } }, { insp: true }) }), 'Ride through track dropouts'),

@@ -25,7 +25,7 @@ The State Builder moves out of the ME2110 Logic Sandbox into its own app, with a
 - Three examples (the third, Normal match or rewind, winds a spool back in after a run), and a timeline saved in the sketch or as a .json file reopens.
 
 ### State Builder mode
-- **Ride through track dropouts**, in the diagram settings (⚙): a track opening shorter than the set time (50 to 2000 ms, 1000 ms when first turned on) does not count as the end of the match. Competition mode still turns every output off within 20 ms of the track opening, so the robot pauses during a dropout and cannot run past the end of the match. The option needs competition mode and is unavailable without it.
+- **Ride through track dropouts**, in the diagram settings (⚙): a track opening shorter than the set time (50 to 2000 ms, 1000 ms when first turned on) does not count as the end of the match. Competition mode still turns every output off within 20 ms of the track opening, so the robot pauses during a dropout and cannot run past the end of the match. The option needs competition mode and is unavailable without it. Only a closing that lasted 0.2 s or more is held, so a short of the plugs just before the start is never taken as the start of the match. Timers keep running during a dropout, so a timed move loses the time the dropout lasted. Timeline sketches use the same code with 1000 ms.
 - New condition: **Match time**, the time since the track closed.
 - New value source for Set variable: a switch (1 closed, 0 open).
 - Quick Match, Stress tests and the Analysis page as before. No Hardware tab: the Logic Sandbox has it.
@@ -36,6 +36,7 @@ The State Builder moves out of the ME2110 Logic Sandbox into its own app, with a
 
 ### Stress tests
 - **Track dropout mid-match** now runs two dropouts at 15 s: 50 ms (a loose banana plug), then 0.5 s (a robot bumped off the track for a moment). The result names the shortest one that changed the sequence.
+- **Bump before the match** now shorts the plugs 10 s before activation, then 0.5 s before. The second catches a sketch that takes a short just before the start as the start of the match. Timeline sketches pass both after the fix above.
 
 ### Report figures
 - **Report figure** on both pages: a preview of a one-page SVG for design reports, portrait or landscape 8.5 x 11 in, with **Save SVG**.

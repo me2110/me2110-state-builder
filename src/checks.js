@@ -325,19 +325,27 @@ function stressTests(compiled, script, inputs) {
     }
     return { status: 'pass', summary: 'The sketch kept its sequence through dropouts of 50 ms and 0.5 s. Outputs paused for the dropouts only.', lines: [] };
   });
-  add('Bump before the match', 'The banana plugs short for 15 ms while being handled during setup, 10 s before activation.', () => {
+  // Two shorts of the banana plugs: 10 s before activation, then 0.5 s before (a hand still near the
+  // robot as the track closes). The second catches a sketch that counts the short as the start of the match.
+  add('Bump before the match', 'The banana plugs short for 15 ms while being handled during setup: 10 s before activation, then 0.5 s before.', () => {
     if (freeRunning) return skipFree();
     const MB = standardMatch(12);
-    const extra = [{ ref: 'power', t: 2.0, input: 'TRACK', action: 'pulse', dur: 15 }];
-    const sim = runScenario(compiled, { ...base, matches: MB, extra, end: MB[0].end + 3 * S });
-    if (sim.error) return { status: 'flag', summary: sim.error.message, lines: [sim.error.line] };
-    const d = firstDivergence(baseline, M[0].start, sim, MB[0].start);
-    const early = OUT_IDS.map(id => (sim.tl.cmd[id] || []).find(e => e[0] > 2 * S && e[0] < MB[0].start && e[1] !== 0)).find(Boolean);
-    const earlyPhys = OUT_IDS.some(id => (sim.tl.sig[id] || []).some(e => e[0] > 2 * S && e[0] < MB[0].start && e[1] !== 0));
-    if (!d && !earlyPhys) return { status: 'pass', summary: early ? 'The sketch reacted to the bump, but competition mode kept the outputs off and the match itself was unaffected.' : 'The bump did not affect the match.', lines: [] };
-    if (!d && earlyPhys) return { status: 'flag', summary: 'The short made outputs move during setup, which is a false start and requires gauging again. Enable competition mode, and make the start condition ignore short pulses.', lines: [] };
-    const st = info.stateVars.map(sv => (sim.tl.state[sv.name] || []).find(e => e[0] >= 2 * S && e[0] < 2.2 * S)).find(Boolean);
-    return { status: 'flag', summary: `A 15 ms short of the banana plugs during setup changed the run. ${st ? `The sketch started its sequence during the bump (line ${st[2]}). ` : ''}${d ? describeDiv(d, 'clean', 'after bump') : ''} Check whether the start condition latches on a short pulse (it should ignore pulses shorter than a real activation, or reset if the track opens again), and whether any timer runs from power-up instead of from activation.`, lines: [st && st[2], d && d.b && d.b.line].filter(Boolean), sim, at: MB[0].start };
+    for (const before of [10, 0.5]) {
+      const tb = 12 - before;
+      const extra = [{ ref: 'power', t: tb, input: 'TRACK', action: 'pulse', dur: 15 }];
+      const sim = runScenario(compiled, { ...base, matches: MB, extra, end: MB[0].end + 3 * S });
+      if (sim.error) return { status: 'flag', summary: sim.error.message, lines: [sim.error.line] };
+      const d = firstDivergence(baseline, M[0].start, sim, MB[0].start);
+      const earlyPhys = OUT_IDS.some(id => (sim.tl.sig[id] || []).some(e => e[0] > tb * S && e[0] < MB[0].start && e[1] !== 0));
+      if (!d && earlyPhys) return { status: 'flag', summary: `A 15 ms short ${before} s before activation made outputs move during setup, which is a false start and requires gauging again. Enable competition mode, and make the start condition ignore short pulses.`, lines: [] };
+      if (!d) continue;
+      const st = info.stateVars.map(sv => (sim.tl.state[sv.name] || []).find(e => e[0] >= tb * S && e[0] < (tb + 0.2) * S)).find(Boolean);
+      const why = before > 1
+        ? 'Check whether the start condition latches on a short pulse (it should ignore pulses shorter than a real activation, or reset if the track opens again), and whether any timer runs from power-up instead of from activation.'
+        : 'The sketch took the short as the start of the match and did not reset before the real start, so its sequence ran early. Make the start ignore closings shorter than about 0.2 s.';
+      return { status: 'flag', summary: `A 15 ms short ${before} s before activation changed the run. ${st ? `The sketch started its sequence during the bump (line ${st[2]}). ` : ''}${describeDiv(d, 'clean', 'after bump')} ${why}`, lines: [st && st[2], d.b && d.b.line].filter(Boolean), sim, at: MB[0].start };
+    }
+    return { status: 'pass', summary: 'Shorts 10 s and 0.5 s before activation did not affect the match.', lines: [] };
   });
   add('Long wait before activation', 'Power is connected 3 minutes before activation, as during the setup window and the wait for the start.', () => {
     if (freeRunning) return skipFree();

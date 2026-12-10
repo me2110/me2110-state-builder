@@ -108,5 +108,8 @@ const chk = (cond, msg) => { if (!cond) { fail++; console.log('  FAIL', msg); } 
   const off = (sim.tl.sig.M1 || []).find(e => e[0] >= M[0].end && !e[1]);
   chk(off && off[0] - M[0].end <= 20 * 1000, `match end: Motor 1 off ${off ? ((off[0] - M[0].end) / 1000).toFixed(1) : '?'} ms after the track opens`);
   chk(stress(ex).status === 'pass', 'Full robot example: passes both dropouts');
+  const bumpOf = p => C.stressTests(compile(G.generate(G.normalize(p)).code), [], {}).find(t => t.name === 'Bump before the match');
+  const b1 = bumpOf(G.clone(held));
+  chk(b1 && b1.status === 'pass', 'with the hold, a short 0.5 s before the start is not taken as the start: ' + (b1 && b1.summary.slice(0, 80)));
 }
 console.log(fail ? `\n${fail} FAILED` : '\nall passed');

@@ -736,7 +736,7 @@
       // Ride through track dropouts: needs competition mode, which keeps the outputs off once the track opens
       (() => {
         const hold = +st.trackHold > 0, can = !!st.compMode;
-        const tip = can ? 'A track dropout shorter than this does not end the match: the outputs pause (competition mode) and the machines carry on. The track must stay open this long before the machines see it open.'
+        const tip = can ? 'A track dropout shorter than this does not end the match: the outputs pause (competition mode) and the machines carry on, with their timers still running, so a timed move loses the time the dropout lasted. The track must stay open this long before the machines see it open. A closing shorter than 0.2 s, like a short of the plugs during setup, is never held.'
           : 'Needs competition mode. Without it, the robot would keep running after the match ends while the sketch waits out the dropout.';
         const box2 = el('span', { class: 'bdeb' + (can ? '' : ' off'), title: tip },
           el('label', { title: tip }, el('input', { type: 'checkbox', checked: hold && can, disabled: !can, onchange: e => mut(() => { if (e.target.checked) st.trackHold = +st.trackHoldLast || 1000; else { if (+st.trackHold > 0) st.trackHoldLast = st.trackHold; st.trackHold = 0; } }, { insp: true }) }), 'Ride through track dropouts'),
