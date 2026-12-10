@@ -77,4 +77,36 @@ console.log('damaged saves');
   chk(G.load(null) === null && G.load({ machines: 5 }) === null && G.load('x') === null, 'not a diagram: refused, no exception');
   for (const ex of G.EXAMPLES) chk(G.generate(G.load(G.clone(ex))).code === G.generate(G.normalize(G.clone(ex))).code, `${ex.name}: a good diagram generates the same code after loading`);
 }
+// ---- Ride through track dropouts
+console.log('\n===== Track dropout tolerance');
+const chk = (cond, msg) => { if (!cond) { fail++; console.log('  FAIL', msg); } else console.log('  ok  ', msg); };
+{
+  const ex = G.clone(G.EXAMPLES[G.EXAMPLES.length - 1]);   // the full robot: MATCH resets 1 s after the track opens
+  const stress = p => C.stressTests(compile(G.generate(G.normalize(p)).code), [], {}).find(t => t.name === 'Track dropout mid-match');
+  // a sketch that resets as soon as the track opens is flagged at 50 ms
+  const bare = G.newProject('bare'); const m = bare.machines[0];
+  const run = { id: G.nid('s'), name: 'RUN', x: 300, y: 40, actions: [{ k: 'motor', o: 'M1', dir: 'fwd', spd: 200 }] };
+  m.states.push(run);
+  m.trans.push({ id: G.nid('t'), from: m.init, to: run.id, join: 'and', conds: [{ k: 'track', is: 'closed' }] }, { id: G.nid('t'), from: run.id, to: m.init, join: 'and', conds: [{ k: 'track', is: 'open' }] });
+  const r0 = stress(G.clone(bare));
+  chk(r0 && r0.status === 'flag' && /50 ms dropout changed/.test(r0.summary), 'resets on any opening: flagged at 50 ms');
+  // the same diagram riding through dropouts up to 1 s passes both lengths
+  const held = G.clone(bare); held.settings.trackHold = 1000;
+  const r1 = stress(held);
+  chk(r1 && r1.status === 'pass', 'Ride through track dropouts (1000 ms): passes 50 ms and 0.5 s: ' + (r1 && r1.summary));
+  chk(/int trackHeld\(\)/.test(G.generate(G.normalize(G.clone(held))).code), 'the sketch gets trackHeld()');
+  // a 300 ms hold rides through 50 ms but not 0.5 s
+  const short = G.clone(bare); short.settings.trackHold = 300;
+  const r2 = stress(short);
+  chk(r2 && r2.status === 'flag' && /0\.5 s dropout changed/.test(r2.summary), 'a 300 ms hold: passes 50 ms, flagged at 0.5 s');
+  // without competition mode the hold is ignored, so nothing keeps the robot running after the match
+  const nocomp = G.clone(held); nocomp.settings.compMode = false;
+  chk(!/trackHeld/.test(G.generate(G.normalize(nocomp)).code), 'competition mode off: no hold in the sketch');
+  // with the hold, the motor still stops within 20 ms of the track opening at the end of the match
+  const c = compile(G.generate(G.normalize(G.clone(held))).code), M = C.standardMatch(1), sim = new Sim(c, { buttons: {} });
+  sim.scheduleMatches(M, 0); sim.runUntil(M[0].end + 3 * S);
+  const off = (sim.tl.sig.M1 || []).find(e => e[0] >= M[0].end && !e[1]);
+  chk(off && off[0] - M[0].end <= 20 * 1000, `match end: Motor 1 off ${off ? ((off[0] - M[0].end) / 1000).toFixed(1) : '?'} ms after the track opens`);
+  chk(stress(ex).status === 'pass', 'Full robot example: passes both dropouts');
+}
 console.log(fail ? `\n${fail} FAILED` : '\nall passed');

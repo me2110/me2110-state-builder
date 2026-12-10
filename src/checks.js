@@ -308,14 +308,22 @@ function stressTests(compiled, script, inputs) {
     const lines = [d && d.b && d.b.line, d && d.a && d.a.line].filter(Boolean);
     return { status: 'flag', summary: [...leftovers, d ? `Match 2 differs from match 1. ${describeDiv(d, 'match 1', 'match 2')} Look for variables or states that are not reset when a match starts. (If the robot is always power-cycled between matches, this may not matter.)` : ''].join(' ').trim(), lines, sim, at: MM[1].start };
   });
-  add('Track dropout mid-match', 'The track contact opens for 50 ms at 15 s, like a loose banana plug.', () => {
+  // Two dropouts at 15 s: 50 ms (a loose banana plug) and 0.5 s (a robot bumped off the track for a moment).
+  // The result names the shortest one that changed the sequence.
+  add('Track dropout mid-match', 'The track contact opens at 15 s: first for 50 ms, like a loose banana plug, then for 0.5 s, like a robot bumped off the track for a moment.', () => {
     if (freeRunning) return skipFree();
-    const extra = [{ ref: 'match', t: 15.0, input: 'TRACK', action: 'off' }, { ref: 'match', t: 15.05, input: 'TRACK', action: 'on' }];
-    const sim = runScenario(compiled, { ...base, matches: M, extra, end: M[0].end + 3 * S });
-    if (sim.error) return { status: 'flag', summary: sim.error.message, lines: [sim.error.line] };
-    const d = firstDivergence(baseline, M[0].start, sim, M[0].start);
-    if (!d) return { status: 'pass', summary: 'The sketch kept its sequence through the dropout. Outputs paused for the dropout only.', lines: [] };
-    return { status: 'flag', summary: `The 50 ms dropout changed the sequence. ${describeDiv(d, 'clean', 'with dropout')} Check what the sketch does when trackCircuit() reads 0 mid-match.`, lines: [d.b && d.b.line].filter(Boolean), sim, at: M[0].start };
+    for (const [ms, label] of [[50, '50 ms'], [500, '0.5 s']]) {
+      const extra = [{ ref: 'match', t: 15.0, input: 'TRACK', action: 'off' }, { ref: 'match', t: 15 + ms / 1000, input: 'TRACK', action: 'on' }];
+      const sim = runScenario(compiled, { ...base, matches: M, extra, end: M[0].end + 3 * S });
+      if (sim.error) return { status: 'flag', summary: `With a ${label} dropout: ${sim.error.message}`, lines: [sim.error.line] };
+      const d = firstDivergence(baseline, M[0].start, sim, M[0].start);
+      if (d) {
+        const lead = ms === 50 ? 'The 50 ms dropout changed the sequence.' : 'The sketch rode through a 50 ms dropout, but a 0.5 s dropout changed the sequence.';
+        const fix = ms === 50 ? 'Check what the sketch does when trackCircuit() reads 0 mid-match.' : 'The sketch treats a 0.5 s opening as the end of the match. If a bump should not restart the robot, wait longer before treating the track as open (in the State Builder: Ride through track dropouts, in the diagram settings).';
+        return { status: 'flag', summary: `${lead} ${describeDiv(d, 'clean', 'with dropout')} ${fix}`, lines: [d.b && d.b.line].filter(Boolean), sim, at: M[0].start };
+      }
+    }
+    return { status: 'pass', summary: 'The sketch kept its sequence through dropouts of 50 ms and 0.5 s. Outputs paused for the dropouts only.', lines: [] };
   });
   add('Bump before the match', 'The banana plugs short for 15 ms while being handled during setup, 10 s before activation.', () => {
     if (freeRunning) return skipFree();

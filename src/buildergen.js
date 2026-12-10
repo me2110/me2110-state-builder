@@ -490,9 +490,11 @@
       decl.push([`unsigned long ${v}Changed = 0;`, `millis() when ${label} last opened or closed`]);
       return { decl, read: [...keep, `int ${nv} = ${read};`, `if (${nv} != ${v}) ${v}Changed = millis();`, `${v} = ${nv};`], init: edge ? [`${v} = ${read};`] : [] };
     };
-    // Track hold (Timeline mode): a dropout shorter than this many ms does not count as the track opening,
-    // so a loose plug mid-match pauses the outputs (competition mode) without restarting the sequence.
-    const trackHold = u.track ? Math.max(0, Math.round(+(p.settings && p.settings.trackHold) || 0)) : 0;
+    // Track hold: a dropout shorter than this many ms does not count as the track opening, so a loose plug
+    // mid-match pauses the outputs (competition mode) without restarting the sequence. Only with competition
+    // mode: it is what keeps every output off once the track opens, so the robot cannot run past the end
+    // of the match while the sketch waits out the hold. At most 2 s.
+    const trackHold = u.track && p.settings && p.settings.compMode ? Math.max(0, Math.min(2000, Math.round(+p.settings.trackHold || 0))) : 0;
     if (u.track && trackHold) {
       const t = digitalIn('track', 'track circuit', 'trackHeld()', 'track');
       t.decl[0][1] = `track circuit: 1 = closed, 0 = open. Stays 1 through dropouts shorter than ${trackHold} ms`;

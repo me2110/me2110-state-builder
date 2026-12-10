@@ -308,6 +308,7 @@ input[type=checkbox] { accent-color: var(--md-primary); width: 16px; height: 16p
 .bsettings label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; }
 .bdeb { display: inline-flex; align-items: center; gap: 6px; }
 .bdeb .bnum { height: 28px; }
+.bdeb.off label { opacity: .55; cursor: not-allowed; }
 .bhintline { padding: 0 16px 12px; font-size: 12px; color: var(--md-on-surface-var); }
 .bkeygrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px 28px; padding: 0 16px 14px; }
 .bkeygrid .bsidetxt { grid-column: 1 / -1; }
@@ -3997,14 +3998,22 @@ function stressTests(compiled, script, inputs) {
     const lines = [d && d.b && d.b.line, d && d.a && d.a.line].filter(Boolean);
     return { status: 'flag', summary: [...leftovers, d ? `Match 2 differs from match 1. ${describeDiv(d, 'match 1', 'match 2')} Look for variables or states that are not reset when a match starts. (If the robot is always power-cycled between matches, this may not matter.)` : ''].join(' ').trim(), lines, sim, at: MM[1].start };
   });
-  add('Track dropout mid-match', 'The track contact opens for 50 ms at 15 s, like a loose banana plug.', () => {
+  // Two dropouts at 15 s: 50 ms (a loose banana plug) and 0.5 s (a robot bumped off the track for a moment).
+  // The result names the shortest one that changed the sequence.
+  add('Track dropout mid-match', 'The track contact opens at 15 s: first for 50 ms, like a loose banana plug, then for 0.5 s, like a robot bumped off the track for a moment.', () => {
     if (freeRunning) return skipFree();
-    const extra = [{ ref: 'match', t: 15.0, input: 'TRACK', action: 'off' }, { ref: 'match', t: 15.05, input: 'TRACK', action: 'on' }];
-    const sim = runScenario(compiled, { ...base, matches: M, extra, end: M[0].end + 3 * S });
-    if (sim.error) return { status: 'flag', summary: sim.error.message, lines: [sim.error.line] };
-    const d = firstDivergence(baseline, M[0].start, sim, M[0].start);
-    if (!d) return { status: 'pass', summary: 'The sketch kept its sequence through the dropout. Outputs paused for the dropout only.', lines: [] };
-    return { status: 'flag', summary: `The 50 ms dropout changed the sequence. ${describeDiv(d, 'clean', 'with dropout')} Check what the sketch does when trackCircuit() reads 0 mid-match.`, lines: [d.b && d.b.line].filter(Boolean), sim, at: M[0].start };
+    for (const [ms, label] of [[50, '50 ms'], [500, '0.5 s']]) {
+      const extra = [{ ref: 'match', t: 15.0, input: 'TRACK', action: 'off' }, { ref: 'match', t: 15 + ms / 1000, input: 'TRACK', action: 'on' }];
+      const sim = runScenario(compiled, { ...base, matches: M, extra, end: M[0].end + 3 * S });
+      if (sim.error) return { status: 'flag', summary: `With a ${label} dropout: ${sim.error.message}`, lines: [sim.error.line] };
+      const d = firstDivergence(baseline, M[0].start, sim, M[0].start);
+      if (d) {
+        const lead = ms === 50 ? 'The 50 ms dropout changed the sequence.' : 'The sketch rode through a 50 ms dropout, but a 0.5 s dropout changed the sequence.';
+        const fix = ms === 50 ? 'Check what the sketch does when trackCircuit() reads 0 mid-match.' : 'The sketch treats a 0.5 s opening as the end of the match. If a bump should not restart the robot, wait longer before treating the track as open (in the State Builder: Ride through track dropouts, in the diagram settings).';
+        return { status: 'flag', summary: `${lead} ${describeDiv(d, 'clean', 'with dropout')} ${fix}`, lines: [d.b && d.b.line].filter(Boolean), sim, at: M[0].start };
+      }
+    }
+    return { status: 'pass', summary: 'The sketch kept its sequence through dropouts of 50 ms and 0.5 s. Outputs paused for the dropouts only.', lines: [] };
   });
   add('Bump before the match', 'The banana plugs short for 15 ms while being handled during setup, 10 s before activation.', () => {
     if (freeRunning) return skipFree();
@@ -4805,9 +4814,11 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
       decl.push([`unsigned long ${v}Changed = 0;`, `millis() when ${label} last opened or closed`]);
       return { decl, read: [...keep, `int ${nv} = ${read};`, `if (${nv} != ${v}) ${v}Changed = millis();`, `${v} = ${nv};`], init: edge ? [`${v} = ${read};`] : [] };
     };
-    // Track hold (Timeline mode): a dropout shorter than this many ms does not count as the track opening,
-    // so a loose plug mid-match pauses the outputs (competition mode) without restarting the sequence.
-    const trackHold = u.track ? Math.max(0, Math.round(+(p.settings && p.settings.trackHold) || 0)) : 0;
+    // Track hold: a dropout shorter than this many ms does not count as the track opening, so a loose plug
+    // mid-match pauses the outputs (competition mode) without restarting the sequence. Only with competition
+    // mode: it is what keeps every output off once the track opens, so the robot cannot run past the end
+    // of the match while the sketch waits out the hold. At most 2 s.
+    const trackHold = u.track && p.settings && p.settings.compMode ? Math.max(0, Math.min(2000, Math.round(+p.settings.trackHold || 0))) : 0;
     if (u.track && trackHold) {
       const t = digitalIn('track', 'track circuit', 'trackHeld()', 'track');
       t.decl[0][1] = `track circuit: 1 = closed, 0 = open. Stays 1 through dropouts shorter than ${trackHold} ms`;
@@ -6146,7 +6157,17 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
       chk(st.printStates, v => st.printStates = v, 'Print states to Serial', 'Print a line to the Serial Monitor on every state change'),
       chk(st.telemetry !== false, v => st.telemetry = v, 'Telemetry', 'Stream the machines and variables over USB to the Hardware view in the Logic Sandbox (robot.telemetry and robot.watch, me2110 library v1.2.0)'),
       el('span', { class: 'bdeb' }, chk(st.debounceOn, v => { st.debounceOn = v; if (v && !(+st.debounce > 0)) st.debounce = 10; }, 'Debounce switches', 'A switch must hold steady this long before a change counts (robot.debounceInputs)'),
-        st.debounceOn ? [numIn(st.debounce, (v, h) => mut(() => st.debounce = Math.max(1, Math.round(v)), { hist: h }), { min: 1, max: 200, w: 56, label: 'Debounce window in ms' }), el('span', { class: 'bunit' }, 'ms')] : null));
+        st.debounceOn ? [numIn(st.debounce, (v, h) => mut(() => st.debounce = Math.max(1, Math.round(v)), { hist: h }), { min: 1, max: 200, w: 56, label: 'Debounce window in ms' }), el('span', { class: 'bunit' }, 'ms')] : null),
+      // Ride through track dropouts: needs competition mode, which keeps the outputs off once the track opens
+      (() => {
+        const hold = +st.trackHold > 0, can = !!st.compMode;
+        const tip = can ? 'A track dropout shorter than this does not end the match: the outputs pause (competition mode) and the machines carry on. The track must stay open this long before the machines see it open.'
+          : 'Needs competition mode. Without it, the robot would keep running after the match ends while the sketch waits out the dropout.';
+        const box2 = el('span', { class: 'bdeb' + (can ? '' : ' off'), title: tip },
+          el('label', { title: tip }, el('input', { type: 'checkbox', checked: hold && can, disabled: !can, onchange: e => mut(() => { if (e.target.checked) st.trackHold = +st.trackHoldLast || 1000; else { if (+st.trackHold > 0) st.trackHoldLast = st.trackHold; st.trackHold = 0; } }, { insp: true }) }), 'Ride through track dropouts'),
+          hold && can ? [numIn(st.trackHold, (v, h) => mut(() => { st.trackHold = Math.max(50, Math.min(2000, Math.round(v))); st.trackHoldLast = st.trackHold; }, { hist: h }), { min: 50, max: 2000, step: 50, w: 64, label: 'Track dropout tolerance in ms' }), el('span', { class: 'bunit' }, 'ms')] : null);
+        return box2;
+      })());
     const vb = $('#bvars'); vb.textContent = '';
     vb.append(el('span', { class: 'bvlabel', title: 'Variables remember a value between loops. States change them (Set variable, Add to variable); arrows check them (Variable).' }, 'Variables'));
     for (const v of P.vars) {
@@ -9542,6 +9563,7 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
   function settingsLine(p) {
     const s = p.settings || {};
     return [s.compMode ? 'Competition mode on: every output is off while the track is open.' : 'Competition mode off.',
+      s.compMode && +s.trackHold > 0 ? `A track dropout shorter than ${Math.round(+s.trackHold)} ms does not end the match: the outputs pause and the machines carry on.` : '',
       s.debounceOn !== false && +s.debounce > 0 ? `Switches must hold steady ${Math.round(+s.debounce)} ms to count.` : '',
       'Each pass through loop() reads every input once, then each machine checks the arrows out of its current state, in the order numbered.'].filter(Boolean).join(' ');
   }

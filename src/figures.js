@@ -218,6 +218,7 @@
   function settingsLine(p) {
     const s = p.settings || {};
     return [s.compMode ? 'Competition mode on: every output is off while the track is open.' : 'Competition mode off.',
+      s.compMode && +s.trackHold > 0 ? `A track dropout shorter than ${Math.round(+s.trackHold)} ms does not end the match: the outputs pause and the machines carry on.` : '',
       s.debounceOn !== false && +s.debounce > 0 ? `Switches must hold steady ${Math.round(+s.debounce)} ms to count.` : '',
       'Each pass through loop() reads every input once, then each machine checks the arrows out of its current state, in the order numbered.'].filter(Boolean).join(' ');
   }

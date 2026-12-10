@@ -732,7 +732,17 @@
       chk(st.printStates, v => st.printStates = v, 'Print states to Serial', 'Print a line to the Serial Monitor on every state change'),
       chk(st.telemetry !== false, v => st.telemetry = v, 'Telemetry', 'Stream the machines and variables over USB to the Hardware view in the Logic Sandbox (robot.telemetry and robot.watch, me2110 library v1.2.0)'),
       el('span', { class: 'bdeb' }, chk(st.debounceOn, v => { st.debounceOn = v; if (v && !(+st.debounce > 0)) st.debounce = 10; }, 'Debounce switches', 'A switch must hold steady this long before a change counts (robot.debounceInputs)'),
-        st.debounceOn ? [numIn(st.debounce, (v, h) => mut(() => st.debounce = Math.max(1, Math.round(v)), { hist: h }), { min: 1, max: 200, w: 56, label: 'Debounce window in ms' }), el('span', { class: 'bunit' }, 'ms')] : null));
+        st.debounceOn ? [numIn(st.debounce, (v, h) => mut(() => st.debounce = Math.max(1, Math.round(v)), { hist: h }), { min: 1, max: 200, w: 56, label: 'Debounce window in ms' }), el('span', { class: 'bunit' }, 'ms')] : null),
+      // Ride through track dropouts: needs competition mode, which keeps the outputs off once the track opens
+      (() => {
+        const hold = +st.trackHold > 0, can = !!st.compMode;
+        const tip = can ? 'A track dropout shorter than this does not end the match: the outputs pause (competition mode) and the machines carry on. The track must stay open this long before the machines see it open.'
+          : 'Needs competition mode. Without it, the robot would keep running after the match ends while the sketch waits out the dropout.';
+        const box2 = el('span', { class: 'bdeb' + (can ? '' : ' off'), title: tip },
+          el('label', { title: tip }, el('input', { type: 'checkbox', checked: hold && can, disabled: !can, onchange: e => mut(() => { if (e.target.checked) st.trackHold = +st.trackHoldLast || 1000; else { if (+st.trackHold > 0) st.trackHoldLast = st.trackHold; st.trackHold = 0; } }, { insp: true }) }), 'Ride through track dropouts'),
+          hold && can ? [numIn(st.trackHold, (v, h) => mut(() => { st.trackHold = Math.max(50, Math.min(2000, Math.round(v))); st.trackHoldLast = st.trackHold; }, { hist: h }), { min: 50, max: 2000, step: 50, w: 64, label: 'Track dropout tolerance in ms' }), el('span', { class: 'bunit' }, 'ms')] : null);
+        return box2;
+      })());
     const vb = $('#bvars'); vb.textContent = '';
     vb.append(el('span', { class: 'bvlabel', title: 'Variables remember a value between loops. States change them (Set variable, Add to variable); arrows check them (Variable).' }, 'Variables'));
     for (const v of P.vars) {
