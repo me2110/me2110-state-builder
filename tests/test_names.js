@@ -23,7 +23,7 @@ if (require('fs').existsSync(require('path').join(__dirname, '../src/buildergen.
   require('../src/buildergen.js'); require('../src/timelinegen.js');
   const G = globalThis.SandboxBuilderGen, TG = globalThis.SandboxTimelineGen;
   for (const n of ['class', 'PI', 'index', 'A0', 'trackHeld', 'matchTime']) {
-    const tl = TG.clone(TG.EXAMPLES[2]); tl.pre[0].name = n;
+    const tl = TG.clone(TG.EXAMPLES[2]); tl.pre = [{ id: 'v901', name: n, src: 'b6' }];
     ok(TG.validate(tl).some(x => x.sev === 'error' && x.msg.includes(`"${n}"`)), `Timeline: saved reading named ${n} is an error`);
     const p = G.clone(G.EXAMPLES[2]); p.vars = [{ id: 'v900', name: n, type: 'int', init: 0 }];
     ok(G.validate(G.normalize(p)).some(x => x.sev === 'error' && x.msg.includes(`"${n}"`)), `State Builder: variable named ${n} is an error`);
