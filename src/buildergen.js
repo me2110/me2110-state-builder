@@ -39,7 +39,7 @@
   // Fills in what is missing and drops what cannot be used. Never throws.
   const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
   const arr = x => Array.isArray(x) ? x : [];
-  const DEFAULT_SETTINGS = { compMode: true, debounce: 5, printStates: true, telemetry: true };
+  const DEFAULT_SETTINGS = { compMode: true, debounce: 15, printStates: true, telemetry: true };
   function repair(p) {
     p.v = 1;
     p.name = typeof p.name === 'string' && p.name.trim() ? p.name : 'My robot';
@@ -124,13 +124,13 @@
   function newTrans(from, to, conds, join) { return { id: nid('t'), from, to, join: join || 'and', conds: conds || [] }; }
   function newMachine(name, states) { const s = states && states.length ? states : [newState('WAIT', 40, 40)]; return { id: nid('m'), name, states: s, trans: [], init: s[0].id }; }
   function newProject(name) {
-    const p = { v: 1, name: name || 'My robot', settings: { compMode: true, debounce: 5, printStates: true, telemetry: true }, vars: [], machines: [] };
+    const p = { v: 1, name: name || 'My robot', settings: { compMode: true, debounce: 15, printStates: true, telemetry: true }, vars: [], machines: [] };
     p.machines.push(newMachine('MAIN'));
     return p;
   }
   // Compact example builder: states by name, transitions by state name, machine conditions by machine and state name.
   function example(name, desc, spec) {
-    const p = { v: 1, name, desc, settings: { compMode: true, debounce: 5, printStates: true, telemetry: true, ...(spec.settings || {}) }, vars: [], machines: [], script: spec.script || [] };
+    const p = { v: 1, name, desc, settings: { compMode: true, debounce: 15, printStates: true, telemetry: true, ...(spec.settings || {}) }, vars: [], machines: [], script: spec.script || [] };
     for (const v of spec.vars || []) p.vars.push({ id: nid('v'), name: v[0], type: v[1], init: v[2] || 0 });
     const varId = n => (p.vars.find(v => v.name === n) || {}).id;
     const pend = [];

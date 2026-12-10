@@ -188,7 +188,7 @@
         'Every machine returns to WAIT once the track has been open for 1 s, ready for the next match.',
         'A shorter dropout (a loose plug) pauses the outputs and the sequence carries on.',
         ...(tl.rowNames || []).some(Boolean) ? ['Subsystems: ' + [...new Set(order.map(b => rowName(tl, b.row)).filter(Boolean))].map(n => `${n} (${order.filter(b => rowName(tl, b.row) === n).map(b => b.name).join(', ')})`).join(', ') + '.'] : []],
-      settings: { compMode: true, debounce: 5, debounceOn: true, printStates: true, telemetry: true, trackHold: TRACK_HOLD_MS },
+      settings: { compMode: true, debounce: 15, debounceOn: true, printStates: true, telemetry: true, trackHold: TRACK_HOLD_MS },
       vars: tl.pre.map(v => ({ id: v.id, name: v.name, type: 'int', init: 0 })),
       machines: [], script: [],
     };

@@ -483,7 +483,7 @@ add({
   sum: 'Filters contact bounce for `readButton()`. A new switch state counts only after the switch has held steady for longer than the window.',
   demoHint: 'Hold the button, then change the window',
   demo(box) { return K.bounceDemo(box, { window: 10 }); },
-  params: [['ms', 'unsigned long', 'Window in milliseconds, up to 1000. 0 turns filtering off (the default). 5 suits most switches.']],
+  params: [['ms', 'unsigned long', 'Window in milliseconds, up to 1000. 0 turns filtering off (the default). 15 suits most switches.']],
   how: [
     'Call once in `setup()`. It applies to every `readButton()` and `trackCircuit()` call. It does not affect the [[competitionMode|competition mode]] gate, which has its own fixed 20 ms filter.',
     'With a window set, the library checks every switch once per millisecond in a timer (library v1.3.0). Any change restarts a count. The reported state changes only after the switch has read the same for longer than the window. Because the timer does the checking, the filter works the same however slow `loop()` is.',
@@ -491,7 +491,7 @@ add({
   ],
   watch: [
     'Every change is delayed by the window. A 20 ms window adds 20 ms before the sketch sees a press.',
-    'Presses shorter than the window are ignored as bounce. To count a 10 ms press, use a window of 5.',
+    'Presses shorter than the window are ignored as bounce. With a window of 15, a press must last 16 ms or longer to count.',
     'A press that happens while the sketch is not reading that switch is not reported later. A switch read only in some states never returns a stale press from earlier in the run.',
     'With the window at 0, `readButton()` returns the pin as it reads at that instant, bounce included.',
   ],

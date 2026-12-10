@@ -4446,7 +4446,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
   // Fills in what is missing and drops what cannot be used. Never throws.
   const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
   const arr = x => Array.isArray(x) ? x : [];
-  const DEFAULT_SETTINGS = { compMode: true, debounce: 5, printStates: true, telemetry: true };
+  const DEFAULT_SETTINGS = { compMode: true, debounce: 15, printStates: true, telemetry: true };
   function repair(p) {
     p.v = 1;
     p.name = typeof p.name === 'string' && p.name.trim() ? p.name : 'My robot';
@@ -4531,13 +4531,13 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
   function newTrans(from, to, conds, join) { return { id: nid('t'), from, to, join: join || 'and', conds: conds || [] }; }
   function newMachine(name, states) { const s = states && states.length ? states : [newState('WAIT', 40, 40)]; return { id: nid('m'), name, states: s, trans: [], init: s[0].id }; }
   function newProject(name) {
-    const p = { v: 1, name: name || 'My robot', settings: { compMode: true, debounce: 5, printStates: true, telemetry: true }, vars: [], machines: [] };
+    const p = { v: 1, name: name || 'My robot', settings: { compMode: true, debounce: 15, printStates: true, telemetry: true }, vars: [], machines: [] };
     p.machines.push(newMachine('MAIN'));
     return p;
   }
   // Compact example builder: states by name, transitions by state name, machine conditions by machine and state name.
   function example(name, desc, spec) {
-    const p = { v: 1, name, desc, settings: { compMode: true, debounce: 5, printStates: true, telemetry: true, ...(spec.settings || {}) }, vars: [], machines: [], script: spec.script || [] };
+    const p = { v: 1, name, desc, settings: { compMode: true, debounce: 15, printStates: true, telemetry: true, ...(spec.settings || {}) }, vars: [], machines: [], script: spec.script || [] };
     for (const v of spec.vars || []) p.vars.push({ id: nid('v'), name: v[0], type: v[1], init: v[2] || 0 });
     const varId = n => (p.vars.find(v => v.name === n) || {}).id;
     const pend = [];
@@ -5386,7 +5386,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
         'Every machine returns to WAIT once the track has been open for 1 s, ready for the next match.',
         'A shorter dropout (a loose plug) pauses the outputs and the sequence carries on.',
         ...(tl.rowNames || []).some(Boolean) ? ['Subsystems: ' + [...new Set(order.map(b => rowName(tl, b.row)).filter(Boolean))].map(n => `${n} (${order.filter(b => rowName(tl, b.row) === n).map(b => b.name).join(', ')})`).join(', ') + '.'] : []],
-      settings: { compMode: true, debounce: 5, debounceOn: true, printStates: true, telemetry: true, trackHold: TRACK_HOLD_MS },
+      settings: { compMode: true, debounce: 15, debounceOn: true, printStates: true, telemetry: true, trackHold: TRACK_HOLD_MS },
       vars: tl.pre.map(v => ({ id: v.id, name: v.name, type: 'int', init: 0 })),
       machines: [], script: [],
     };
@@ -6256,7 +6256,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
       chk(st.compMode, v => st.compMode = v, 'Competition mode', 'Outputs run only while the track circuit is closed (robot.competitionMode)'),
       chk(st.printStates, v => st.printStates = v, 'Print states to Serial', 'Print a line to the Serial Monitor on every state change'),
       chk(st.telemetry !== false, v => st.telemetry = v, 'Telemetry', 'Stream the machines and variables over USB to the Hardware view in the Logic Sandbox (robot.telemetry and robot.watch, me2110 library v1.2.0)'),
-      el('span', { class: 'bdeb' }, chk(st.debounceOn, v => { st.debounceOn = v; if (v && !(+st.debounce > 0)) st.debounce = 5; }, 'Debounce switches', 'A switch must hold steady this long before a change counts (robot.debounceInputs)'),
+      el('span', { class: 'bdeb' }, chk(st.debounceOn, v => { st.debounceOn = v; if (v && !(+st.debounce > 0)) st.debounce = 15; }, 'Debounce switches', 'A switch must hold steady this long before a change counts (robot.debounceInputs)'),
         st.debounceOn ? [numIn(st.debounce, (v, h) => mut(() => st.debounce = Math.max(1, Math.round(v)), { hist: h }), { min: 1, max: 200, w: 56, label: 'Debounce window in ms' }), el('span', { class: 'bunit' }, 'ms')] : null),
       // Ride through track dropouts: needs competition mode, which keeps the outputs off once the track opens
       (() => {
@@ -6487,7 +6487,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
   // ------------------------------------------------------------------ public
   function setProject(p, msg) {
     P = G.normalize(G.clone(p)); G.bumpSeq(P);
-    if (!P.settings) P.settings = { compMode: true, debounce: 5, printStates: true };
+    if (!P.settings) P.settings = { compMode: true, debounce: 15, printStates: true };
     if (!P.vars) P.vars = [];
     if (!Array.isArray(P.script)) P.script = [];
     selKey = 'p'; hist = []; hpos = -1; pushHist(); save();
@@ -7495,7 +7495,7 @@ add({
   sum: 'Filters contact bounce for `readButton()`. A new switch state counts only after the switch has held steady for longer than the window.',
   demoHint: 'Hold the button, then change the window',
   demo(box) { return K.bounceDemo(box, { window: 10 }); },
-  params: [['ms', 'unsigned long', 'Window in milliseconds, up to 1000. 0 turns filtering off (the default). 5 suits most switches.']],
+  params: [['ms', 'unsigned long', 'Window in milliseconds, up to 1000. 0 turns filtering off (the default). 15 suits most switches.']],
   how: [
     'Call once in `setup()`. It applies to every `readButton()` and `trackCircuit()` call. It does not affect the [[competitionMode|competition mode]] gate, which has its own fixed 20 ms filter.',
     'With a window set, the library checks every switch once per millisecond in a timer (library v1.3.0). Any change restarts a count. The reported state changes only after the switch has read the same for longer than the window. Because the timer does the checking, the filter works the same however slow `loop()` is.',
@@ -7503,7 +7503,7 @@ add({
   ],
   watch: [
     'Every change is delayed by the window. A 20 ms window adds 20 ms before the sketch sees a press.',
-    'Presses shorter than the window are ignored as bounce. To count a 10 ms press, use a window of 5.',
+    'Presses shorter than the window are ignored as bounce. With a window of 15, a press must last 16 ms or longer to count.',
     'A press that happens while the sketch is not reading that switch is not reported later. A switch read only in some states never returns a stale press from earlier in the run.',
     'With the window at 0, `readButton()` returns the pin as it reads at that instant, bounce included.',
   ],

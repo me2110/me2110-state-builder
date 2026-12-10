@@ -731,7 +731,7 @@
       chk(st.compMode, v => st.compMode = v, 'Competition mode', 'Outputs run only while the track circuit is closed (robot.competitionMode)'),
       chk(st.printStates, v => st.printStates = v, 'Print states to Serial', 'Print a line to the Serial Monitor on every state change'),
       chk(st.telemetry !== false, v => st.telemetry = v, 'Telemetry', 'Stream the machines and variables over USB to the Hardware view in the Logic Sandbox (robot.telemetry and robot.watch, me2110 library v1.2.0)'),
-      el('span', { class: 'bdeb' }, chk(st.debounceOn, v => { st.debounceOn = v; if (v && !(+st.debounce > 0)) st.debounce = 5; }, 'Debounce switches', 'A switch must hold steady this long before a change counts (robot.debounceInputs)'),
+      el('span', { class: 'bdeb' }, chk(st.debounceOn, v => { st.debounceOn = v; if (v && !(+st.debounce > 0)) st.debounce = 15; }, 'Debounce switches', 'A switch must hold steady this long before a change counts (robot.debounceInputs)'),
         st.debounceOn ? [numIn(st.debounce, (v, h) => mut(() => st.debounce = Math.max(1, Math.round(v)), { hist: h }), { min: 1, max: 200, w: 56, label: 'Debounce window in ms' }), el('span', { class: 'bunit' }, 'ms')] : null),
       // Ride through track dropouts: needs competition mode, which keeps the outputs off once the track opens
       (() => {
@@ -962,7 +962,7 @@
   // ------------------------------------------------------------------ public
   function setProject(p, msg) {
     P = G.normalize(G.clone(p)); G.bumpSeq(P);
-    if (!P.settings) P.settings = { compMode: true, debounce: 5, printStates: true };
+    if (!P.settings) P.settings = { compMode: true, debounce: 15, printStates: true };
     if (!P.vars) P.vars = [];
     if (!Array.isArray(P.script)) P.script = [];
     selKey = 'p'; hist = []; hpos = -1; pushHist(); save();
