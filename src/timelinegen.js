@@ -134,7 +134,7 @@
     // reading that can never both be true) may share an output at the same time: only one of them runs.
     for (const o of OUTS) {
       const bs = tl.blocks.filter(b => b.o === o).sort((a, c) => a.t0 - c.t0);
-      for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) if (bs[j].t0 < bs[i].t1 - 1e-9 && !exclusive(bs[i], bs[j])) add('error', `${bs[i].name} and ${bs[j].name} both drive ${OUT_LABEL[o]} from ${fmt(bs[j].t0)} s to ${fmt(Math.min(bs[j].t1, bs[i].t1))} s. Move one so they do not overlap, or make them run in different modes with a saved reading.`, 'b:' + bs[j].id);
+      for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) if (bs[j].t0 < bs[i].t1 - 1e-9 && !exclusive(bs[i], bs[j])) add('error', `${bs[i].name} and ${bs[j].name} both drive ${OUT_LABEL[o]} from ${fmt(bs[j].t0)} s to ${fmt(Math.min(bs[j].t1, bs[i].t1))} s. Move one so they do not overlap, or make one wait for a switch closed and the other for the same switch open.`, 'b:' + bs[j].id);
     }
     const vn = new Set();
     for (const v of tl.pre) {
@@ -162,11 +162,16 @@
     if (a.not !== undefined || b.not !== undefined) { const n = a.not !== undefined ? a : b, o = n === a ? b : a; return o.not === undefined && o[0] === n.not && o[1] === n.not; }
     return a[1] < b[0] || b[1] < a[0];
   }
-  // the saved-reading conditions a block must meet before it can start (only when its start conditions are all required)
-  const gates = b => (b.start.join === 'or' && b.start.conds.length > 1) ? [] : b.start.conds.filter(c => c.k === 'var');
-  function exclusive(a, b) { return gates(a).some(x => gates(b).some(y => x.v === y.v && apart(range(x), range(y)))); }
-  // the mode a block runs in, as text for its badge: "rewind == 1", or null when it runs in every mode
-  function modeText(tl, b) { const g = gates(b); return g.length ? g.map(c => descCond(tl, c)).join(' and ') : null; }
+  // the conditions a block must meet before it can start (only when its start conditions are all required):
+  // saved readings, and switches held closed or open
+  const gates = b => (b.start.join === 'or' && b.start.conds.length > 1) ? [] : b.start.conds.filter(c => c.k === 'var' || (c.k === 'button' && (c.is === 'closed' || c.is === 'open')));
+  // Two blocks can never both start when one needs a switch closed and the other needs it open, or
+  // when their saved-reading conditions allow no common value. They may share an output at the same time.
+  function exclusive(a, b) {
+    return gates(a).some(x => gates(b).some(y => x.k === 'var' ? (y.k === 'var' && x.v === y.v && apart(range(x), range(y))) : (y.k === 'button' && +x.n === +y.n && x.is !== y.is)));
+  }
+  // the saved-reading mode a block runs in, as text for its badge: "rewind == 1", or null
+  function modeText(tl, b) { const g = gates(b).filter(c => c.k === 'var'); return g.length ? g.map(c => descCond(tl, c)).join(' and ') : null; }
   function sharedOutputs(tl) { return OUTS.filter(o => tl.blocks.filter(b => b.o === o).length > 1); }
 
   // ------------------------------------------------------------------ conversion to a State Builder project
@@ -299,14 +304,13 @@
         { name: 'PUSH', o: 'D1', row: 2, t0: 6, t1: 9, start: [{ k: 'button', n: 4, is: 'closed' }] },
       ],
     }),
-    example('Normal match or rewind', 'One sketch, two modes. Switch 6 is read the moment the track closes: open runs the normal match, closed runs REWIND, which winds the spool back in until its home switch (switch 5) closes. Rewind after a run by closing switch 6 and closing the track again, with no new upload. On the bench, close the track with a jumper across D37 and GND or a test track: competition mode keeps every output off until it closes.', {
-      pre: [['rewind', 'b6']],
+    example('Normal match or rewind', 'One sketch, two modes, picked by switch 6 (a toggle switch works well). Open: the normal match runs. Closed: only REWIND runs, winding the spool back in until its home switch (switch 5) closes. Every block waits for switch 6 in its position, so the blocks for the other mode are skipped. Set switch 6 before the match and leave it alone. Rewind after a run by closing switch 6 and closing the track again, with no new upload. On the bench, close the track with a jumper across D37 and GND or a test track: competition mode keeps every output off until it closes.', {
       rowNames: ['DRIVE', 'SPOOL', 'SPOOL_REWIND'],
       blocks: [
-        { name: 'DRIVE_OUT', o: 'M1', row: 0, t0: 0.5, t1: 4.5, spd: 220, start: [{ k: 'var', v: 'rewind', op: '==', val: 0 }] },
-        { name: 'SPOOL_OUT', o: 'M2', row: 1, t0: 5, t1: 9, spd: 180, start: [{ k: 'var', v: 'rewind', op: '==', val: 0 }] },
-        { name: 'DRIVE_BACK', o: 'M1', row: 0, t0: 10, t1: 14, dir: 'rev', spd: 200, start: [{ k: 'var', v: 'rewind', op: '==', val: 0 }] },
-        { name: 'REWIND', o: 'M2', row: 2, t0: 0, t1: 15, dir: 'rev', spd: 180, start: [{ k: 'var', v: 'rewind', op: '==', val: 1 }], halt: [{ k: 'button', n: 5, is: 'closed' }] },
+        { name: 'DRIVE_OUT', o: 'M1', row: 0, t0: 0.5, t1: 4.5, spd: 220, start: [{ k: 'button', n: 6, is: 'open' }] },
+        { name: 'SPOOL_OUT', o: 'M2', row: 1, t0: 5, t1: 9, spd: 180, start: [{ k: 'button', n: 6, is: 'open' }] },
+        { name: 'DRIVE_BACK', o: 'M1', row: 0, t0: 10, t1: 14, dir: 'rev', spd: 200, start: [{ k: 'button', n: 6, is: 'open' }] },
+        { name: 'REWIND', o: 'M2', row: 2, t0: 0, t1: 15, dir: 'rev', spd: 180, start: [{ k: 'button', n: 6, is: 'closed' }], halt: [{ k: 'button', n: 5, is: 'closed' }] },
       ],
     }),
   ];

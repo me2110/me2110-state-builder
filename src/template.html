@@ -308,6 +308,7 @@ input[type=checkbox] { accent-color: var(--md-primary); width: 16px; height: 16p
 .bsettings label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; }
 .bdeb { display: inline-flex; align-items: center; gap: 6px; }
 .bdeb .bnum { height: 28px; }
+.bdeb.off label { opacity: .55; cursor: not-allowed; }
 .bhintline { padding: 0 16px 12px; font-size: 12px; color: var(--md-on-surface-var); }
 .bkeygrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px 28px; padding: 0 16px 14px; }
 .bkeygrid .bsidetxt { grid-column: 1 / -1; }
@@ -1423,7 +1424,7 @@ body.src-timeline #codewin .bside { display: none !important; }
     <li>Match time starts at 0 s when the track closes and ends at 40 s. Every output is off before the track closes, as the competition rules require. <b>Before the match</b> can save switch or sensor readings at the moment the track closes, so blocks can pick a plan set during setup.</li>
     <li>A block never runs outside its time window. With a start condition it waits inside the window. If the condition is still false at the block's end, the block is <b>skipped</b>.</li>
     <li>A halt condition stops the block for good. To run the same output again, add another block later on the timeline.</li>
-    <li>Two blocks on the same output cannot overlap in time, unless they run in different modes. A mode is a start condition on a saved reading, such as <code>rewind == 0</code> for the normal match and <code>rewind == 1</code> for winding a spool back in. The <b>Normal match or rewind</b> example shows how.</li>
+    <li>Two blocks on the same output cannot overlap in time, unless they can never both start: one waits for a switch closed and the other for the same switch open. The <b>Normal match or rewind</b> example picks the normal match or a spool rewind with switch 6 this way.</li>
   </ul>
   <h3>Testing</h3>
   <ul>

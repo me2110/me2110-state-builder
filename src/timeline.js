@@ -156,16 +156,20 @@
   }
   function condBadges(b) {
     const out = [];
-    const mode = TG.modeText(tl, b), other = b.start.conds.length > TG.gates(b).length;
-    if (mode) out.push(el('span', { class: 'tbadge md', title: 'Runs only when ' + mode }, 'if ' + mode));
-    if (other) out.push(el('span', { class: 'tbadge st', title: 'Waits for: ' + TG.descList(tl, b.start) }, 'waits'));
-    if (b.halt.conds.length) out.push(el('span', { class: 'tbadge ht', title: 'Halts when: ' + TG.descList(tl, b.halt) }, 'halts'));
+    for (const [cls, word] of badgeWords(b)) out.push(el('span', { class: 'tbadge ' + cls, title: word }, word));
+    return out;
+  }
+  // the badges on a block: its start condition (a saved-reading mode reads "if …") and its halt condition
+  function badgeWords(b) {
+    // short words first, so a narrow block still shows the switch or sensor
+    const out = [];
+    if (b.start.conds.length) out.push([b.start.conds.every(c => c.k === 'var') ? 'md' : 'st', 'if ' + TG.descList(tl, b.start)]);
+    if (b.halt.conds.length) out.push(['ht', 'stop if ' + TG.descList(tl, b.halt)]);
     return out;
   }
   // The accessible name starts with the text the block shows, in the same order, then the details
   function blockLabel(b, stat) {
-    const mode = TG.modeText(tl, b), other = b.start.conds.length > TG.gates(b).length;
-    const shown = [b.name, TG.outWord(b), mode ? 'if ' + mode : '', other ? 'waits' : '', b.halt.conds.length ? 'halts' : '', stat || ''].filter(Boolean).join(' ');
+    const shown = [b.name, TG.outWord(b), ...badgeWords(b).map(w => w[1]), stat || ''].filter(Boolean).join(' ');
     const sub = TG.rowName(tl, b.row);
     let s = `${shown}. From ${TG.fmt(b.t0)} s to ${TG.fmt(b.t1)} s, row ${b.row + 1}${sub ? ', ' + sub : ''}.`;
     if (b.start.conds.length) s += ` Waits for ${TG.descList(tl, b.start)}.`;

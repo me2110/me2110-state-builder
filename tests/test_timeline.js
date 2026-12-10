@@ -79,7 +79,8 @@ console.log('\n===== Start condition waits inside the window; halt is permanent'
 console.log('\n===== Normal match or rewind');
 {
   const tl = TG.EXAMPLES[2];
-  ok(!TG.validate(tl).some(x => x.sev === 'error'), 'REWIND may overlap SPOOL_OUT on Motor 2: they run in different modes');
+  ok(!TG.validate(tl).some(x => x.sev === 'error'), 'REWIND may overlap SPOOL_OUT on Motor 2: one waits for switch 6 closed, the other for it open');
+  ok(!tl.pre.length && tl.blocks.every(b => b.start.conds.every(c => c.k === 'button' && +c.n === 6)), 'the example uses switch 6 itself, no saved reading');
   const a = run(tl, [], { buttons: { 6: false } });
   const close = (got, want) => got.length === want.length && got.every((g, i) => near(g[0], want[i][0]) && near(g[1], want[i][1]));   // the start depends on the debounce window by a few ms
   ok(close(spans(a, 'M1'), [[0.5, 4.5], [10, 14]]) && close(spans(a, 'M2'), [[5, 9]]), 'switch 6 open: the normal match runs: M1 ' + JSON.stringify(spans(a, 'M1')) + ' M2 ' + JSON.stringify(spans(a, 'M2')));
@@ -87,13 +88,13 @@ console.log('\n===== Normal match or rewind');
   ok(spans(b, 'M1').length === 0, 'switch 6 closed: the robot does not drive');
   const m2 = spans(b, 'M2');
   ok(m2.length === 1 && near(m2[0][0], 0) && near(m2[0][1], 6) && (b.sim.tl.sig.M2 || []).some(e => e[1] < 0), 'switch 6 closed: REWIND reverses Motor 2 until the home switch closes: ' + JSON.stringify(m2));
-  // switch 6 changed during the match does not change the mode
-  const c = run(tl, [{ ref: 'match', t: 1, input: 'B6', action: 'on' }], { buttons: { 6: false } });
-  ok(spans(c, 'M1').length === 2, 'the mode is read once, when the track closes');
-  // modes that can overlap are still flagged
-  const t2 = TG.clone(tl); t2.blocks.find(x => x.name === 'REWIND').start.conds[0].op = '>=';
-  t2.blocks.find(x => x.name === 'REWIND').start.conds[0].val = 0;
-  ok(TG.validate(t2).some(x => x.sev === 'error' && /both drive Motor 2/.test(x.msg)), 'rewind >= 0 can be true with rewind == 0, so the overlap is an error');
+  // conditions that can both be true are still flagged as an overlap
+  const t2 = TG.clone(tl); t2.blocks.find(x => x.name === 'REWIND').start.conds = [{ k: 'button', n: 4, is: 'closed' }];
+  ok(TG.validate(t2).some(x => x.sev === 'error' && /both drive Motor 2/.test(x.msg)), 'REWIND waiting for switch 4 can overlap SPOOL_OUT, so it is an error');
+  // saved readings still work as modes
+  const t3 = TG.clone(tl); t3.pre = [{ id: 'v900', name: 'rewind', src: 'b6' }];
+  t3.blocks.forEach(x => { x.start.conds = [{ k: 'var', v: 'v900', op: '==', val: x.name === 'REWIND' ? 1 : 0 }]; });
+  ok(!TG.validate(t3).some(x => x.sev === 'error'), 'saved readings rewind == 0 and rewind == 1 also make separate modes');
 }
 
 console.log('\n===== Outputs stay off before the track closes');
@@ -125,6 +126,8 @@ console.log('track dropout');
 for (const ex of TG.EXAMPLES) {
   const res = C.stressTests(compile(G.generate(TG.toProject(TG.clone(ex))).code), [], {}).find(t => t.name === 'Track dropout mid-match');
   ok(res && res.status === 'pass', `${ex.name}: the sequence carries on through a dropout`);
+  const bump = C.stressTests(compile(G.generate(TG.toProject(TG.clone(ex))).code), [], {}).find(t => t.name === 'Bump before the match');
+  ok(bump && bump.status === 'pass', `${ex.name}: a 15 ms short 10 s or 0.5 s before the start does not shift the timeline: ${bump && bump.summary.slice(0, 90)}`);
 }
 
 // ---- damaged and older saves: repaired or refused, never an exception

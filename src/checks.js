@@ -308,28 +308,44 @@ function stressTests(compiled, script, inputs) {
     const lines = [d && d.b && d.b.line, d && d.a && d.a.line].filter(Boolean);
     return { status: 'flag', summary: [...leftovers, d ? `Match 2 differs from match 1. ${describeDiv(d, 'match 1', 'match 2')} Look for variables or states that are not reset when a match starts. (If the robot is always power-cycled between matches, this may not matter.)` : ''].join(' ').trim(), lines, sim, at: MM[1].start };
   });
-  add('Track dropout mid-match', 'The track contact opens for 50 ms at 15 s, like a loose banana plug.', () => {
+  // Two dropouts at 15 s: 50 ms (a loose banana plug) and 0.5 s (a robot bumped off the track for a moment).
+  // The result names the shortest one that changed the sequence.
+  add('Track dropout mid-match', 'The track contact opens at 15 s: first for 50 ms, like a loose banana plug, then for 0.5 s, like a robot bumped off the track for a moment.', () => {
     if (freeRunning) return skipFree();
-    const extra = [{ ref: 'match', t: 15.0, input: 'TRACK', action: 'off' }, { ref: 'match', t: 15.05, input: 'TRACK', action: 'on' }];
-    const sim = runScenario(compiled, { ...base, matches: M, extra, end: M[0].end + 3 * S });
-    if (sim.error) return { status: 'flag', summary: sim.error.message, lines: [sim.error.line] };
-    const d = firstDivergence(baseline, M[0].start, sim, M[0].start);
-    if (!d) return { status: 'pass', summary: 'The sketch kept its sequence through the dropout. Outputs paused for the dropout only.', lines: [] };
-    return { status: 'flag', summary: `The 50 ms dropout changed the sequence. ${describeDiv(d, 'clean', 'with dropout')} Check what the sketch does when trackCircuit() reads 0 mid-match.`, lines: [d.b && d.b.line].filter(Boolean), sim, at: M[0].start };
+    for (const [ms, label] of [[50, '50 ms'], [500, '0.5 s']]) {
+      const extra = [{ ref: 'match', t: 15.0, input: 'TRACK', action: 'off' }, { ref: 'match', t: 15 + ms / 1000, input: 'TRACK', action: 'on' }];
+      const sim = runScenario(compiled, { ...base, matches: M, extra, end: M[0].end + 3 * S });
+      if (sim.error) return { status: 'flag', summary: `With a ${label} dropout: ${sim.error.message}`, lines: [sim.error.line] };
+      const d = firstDivergence(baseline, M[0].start, sim, M[0].start);
+      if (d) {
+        const lead = ms === 50 ? 'The 50 ms dropout changed the sequence.' : 'The sketch rode through a 50 ms dropout, but a 0.5 s dropout changed the sequence.';
+        const fix = ms === 50 ? 'Check what the sketch does when trackCircuit() reads 0 mid-match.' : 'The sketch treats a 0.5 s opening as the end of the match. If a bump should not restart the robot, wait longer before treating the track as open (in the State Builder: Ride through track dropouts, in the diagram settings).';
+        return { status: 'flag', summary: `${lead} ${describeDiv(d, 'clean', 'with dropout')} ${fix}`, lines: [d.b && d.b.line].filter(Boolean), sim, at: M[0].start };
+      }
+    }
+    return { status: 'pass', summary: 'The sketch kept its sequence through dropouts of 50 ms and 0.5 s. Outputs paused for the dropouts only.', lines: [] };
   });
-  add('Bump before the match', 'The banana plugs short for 15 ms while being handled during setup, 10 s before activation.', () => {
+  // Two shorts of the banana plugs: 10 s before activation, then 0.5 s before (a hand still near the
+  // robot as the track closes). The second catches a sketch that counts the short as the start of the match.
+  add('Bump before the match', 'The banana plugs short for 15 ms while being handled during setup: 10 s before activation, then 0.5 s before.', () => {
     if (freeRunning) return skipFree();
     const MB = standardMatch(12);
-    const extra = [{ ref: 'power', t: 2.0, input: 'TRACK', action: 'pulse', dur: 15 }];
-    const sim = runScenario(compiled, { ...base, matches: MB, extra, end: MB[0].end + 3 * S });
-    if (sim.error) return { status: 'flag', summary: sim.error.message, lines: [sim.error.line] };
-    const d = firstDivergence(baseline, M[0].start, sim, MB[0].start);
-    const early = OUT_IDS.map(id => (sim.tl.cmd[id] || []).find(e => e[0] > 2 * S && e[0] < MB[0].start && e[1] !== 0)).find(Boolean);
-    const earlyPhys = OUT_IDS.some(id => (sim.tl.sig[id] || []).some(e => e[0] > 2 * S && e[0] < MB[0].start && e[1] !== 0));
-    if (!d && !earlyPhys) return { status: 'pass', summary: early ? 'The sketch reacted to the bump, but competition mode kept the outputs off and the match itself was unaffected.' : 'The bump did not affect the match.', lines: [] };
-    if (!d && earlyPhys) return { status: 'flag', summary: 'The short made outputs move during setup, which is a false start and requires gauging again. Enable competition mode, and make the start condition ignore short pulses.', lines: [] };
-    const st = info.stateVars.map(sv => (sim.tl.state[sv.name] || []).find(e => e[0] >= 2 * S && e[0] < 2.2 * S)).find(Boolean);
-    return { status: 'flag', summary: `A 15 ms short of the banana plugs during setup changed the run. ${st ? `The sketch started its sequence during the bump (line ${st[2]}). ` : ''}${d ? describeDiv(d, 'clean', 'after bump') : ''} Check whether the start condition latches on a short pulse (it should ignore pulses shorter than a real activation, or reset if the track opens again), and whether any timer runs from power-up instead of from activation.`, lines: [st && st[2], d && d.b && d.b.line].filter(Boolean), sim, at: MB[0].start };
+    for (const before of [10, 0.5]) {
+      const tb = 12 - before;
+      const extra = [{ ref: 'power', t: tb, input: 'TRACK', action: 'pulse', dur: 15 }];
+      const sim = runScenario(compiled, { ...base, matches: MB, extra, end: MB[0].end + 3 * S });
+      if (sim.error) return { status: 'flag', summary: sim.error.message, lines: [sim.error.line] };
+      const d = firstDivergence(baseline, M[0].start, sim, MB[0].start);
+      const earlyPhys = OUT_IDS.some(id => (sim.tl.sig[id] || []).some(e => e[0] > tb * S && e[0] < MB[0].start && e[1] !== 0));
+      if (!d && earlyPhys) return { status: 'flag', summary: `A 15 ms short ${before} s before activation made outputs move during setup, which is a false start and requires gauging again. Enable competition mode, and make the start condition ignore short pulses.`, lines: [] };
+      if (!d) continue;
+      const st = info.stateVars.map(sv => (sim.tl.state[sv.name] || []).find(e => e[0] >= tb * S && e[0] < (tb + 0.2) * S)).find(Boolean);
+      const why = before > 1
+        ? 'Check whether the start condition latches on a short pulse (it should ignore pulses shorter than a real activation, or reset if the track opens again), and whether any timer runs from power-up instead of from activation.'
+        : 'The sketch took the short as the start of the match and did not reset before the real start, so its sequence ran early. Make the start ignore closings shorter than about 0.2 s.';
+      return { status: 'flag', summary: `A 15 ms short ${before} s before activation changed the run. ${st ? `The sketch started its sequence during the bump (line ${st[2]}). ` : ''}${describeDiv(d, 'clean', 'after bump')} ${why}`, lines: [st && st[2], d.b && d.b.line].filter(Boolean), sim, at: MB[0].start };
+    }
+    return { status: 'pass', summary: 'Shorts 10 s and 0.5 s before activation did not affect the match.', lines: [] };
   });
   add('Long wait before activation', 'Power is connected 3 minutes before activation, as during the setup window and the wait for the start.', () => {
     if (freeRunning) return skipFree();

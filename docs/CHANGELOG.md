@@ -23,7 +23,7 @@ The State Builder moves out of the ME2110 Logic Sandbox into its own app, with a
 - Halt conditions: a block stops for good when switches or sensors say so.
 - Before the match: switch or sensor readings saved the moment the track closes, for blocks to check. Every output stays off until the track closes.
 - Each row stands for a subsystem. An empty, highlighted box under each row number asks for its name, such as DRIVE or ARM. The names appear in the code's header and state notes.
-- Modes: blocks whose start conditions on one saved reading can never both be true, such as `rewind == 0` and `rewind == 1`, may drive the same output at the same time, because only one of them runs. Their blocks show the mode as a badge, such as `if rewind == 1`. The **Normal match or rewind** example winds a spool back in after a run without a new upload.
+- Modes: two blocks may drive the same output at the same time when they can never both start: one waits for a switch closed and the other for the same switch open, or their saved-reading conditions allow no common value. The **Normal match or rewind** example uses switch 6 this way to wind a spool back in after a run without a new upload. Block badges show each block's start condition (`if switch 6 open`) and halt condition (`stop if switch 5 closed`).
 - Checks: overlapping blocks on one output, blocks past 40 s, duplicate names, deleted readings.
 - Simulate runs the timeline in real time with a speed setting. A playhead shows match time, and each block shows waiting, running, done, halted or skipped.
 - Each block becomes one state machine (WAIT, RUN, DONE, HALTED, SKIPPED). Blocks that share an output share it through an output machine. Telemetry and competition mode are always on.
@@ -31,6 +31,7 @@ The State Builder moves out of the ME2110 Logic Sandbox into its own app, with a
 - Three examples (the third, Normal match or rewind, winds a spool back in after a run), and a timeline saved in the sketch or as a .json file reopens.
 
 ### State Builder mode
+- **Ride through track dropouts**, in the diagram settings (⚙): a track opening shorter than the set time (50 to 2000 ms, 1000 ms when first turned on) does not count as the end of the match. Competition mode still turns every output off within 20 ms of the track opening, so the robot pauses during a dropout and cannot run past the end of the match. The option needs competition mode and is unavailable without it. Only a closing that lasted 0.2 s or more is held, so a short of the plugs just before the start is never taken as the start of the match. Timers keep running during a dropout, so a timed move loses the time the dropout lasted. Timeline sketches use the same code with 1000 ms.
 - New condition: **Match time**, the time since the track closed.
 - New value source for Set variable: a switch (1 closed, 0 open).
 - Quick Match, Stress tests and the Analysis page as before. No Hardware tab: the Logic Sandbox has it.
@@ -38,6 +39,10 @@ The State Builder moves out of the ME2110 Logic Sandbox into its own app, with a
 ### Code
 - The code is read only and opens in a movable, resizable window. Clicking a line finds its block, state or arrow. Selecting a block marks its lines.
 - Open in Logic Sandbox, in the toolbars and the code window, sends the sketch to the Logic Sandbox in a new tab. A prominent Logic Sandbox link sits in the top bar.
+
+### Stress tests
+- **Track dropout mid-match** now runs two dropouts at 15 s: 50 ms (a loose banana plug), then 0.5 s (a robot bumped off the track for a moment). The result names the shortest one that changed the sequence.
+- **Bump before the match** now shorts the plugs 10 s before activation, then 0.5 s before. The second catches a sketch that takes a short just before the start as the start of the match. Timeline sketches pass both after the fix above.
 
 ### Report figures
 - **Report figure** on both pages: a preview of a one-page SVG for design reports, portrait or landscape 8.5 x 11 in, with **Save SVG**.
