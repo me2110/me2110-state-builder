@@ -289,10 +289,17 @@ function stressTests(compiled, script, inputs) {
     const F = runtimeFindings(baseline, compiled, M).filter(f => f.sev !== 'info');
     return F.length ? { status: 'flag', summary: F.map(f => f.title).join('; '), lines: F.flatMap(f => f.lines).slice(0, 6) } : { status: 'pass', summary: 'No warnings in a clean match.', lines: [] };
   });
-  add('Second match, no reset', 'Two matches without disconnecting power, as in consecutive sprint trials.', () => {
+  // Between the trials the robot is placed back at the start, so what it senses of the field reads as it did
+  // before match 1: the range sensors and the switches the input script changes go back to their power-on
+  // values at 46 s. Its own mechanism (potentiometer, encoder) and the sketch's memory carry over.
+  add('Second match, no reset', 'Two matches without disconnecting power, as in consecutive sprint trials. Between them the robot is placed back at the start, so the range sensors and switches read as they did before match 1.', () => {
     if (freeRunning) return skipFree();
     const MM = [{ start: 2 * S, end: 42 * S }, { start: 50 * S, end: 90 * S }];
-    const sim = runScenario(compiled, { ...base, matches: MM, end: 93 * S });
+    const s0 = new Sim(compiled, { ...(base.inputs || {}), ...(base.buttons ? { buttons: base.buttons } : {}) });
+    const touched = new Set((base.script || []).map(r => r.input));
+    const reset = [{ ref: 'power', t: 46, input: 'US', action: 'set', value: s0.inputs.us.cm }, { ref: 'power', t: 46, input: 'LIDAR', action: 'set', value: s0.inputs.lidar.mm }];
+    for (let n = 2; n <= 9; n++) if (touched.has('B' + n)) reset.push({ ref: 'power', t: 46, input: 'B' + n, action: s0.buttons[n] ? 'on' : 'off' });
+    const sim = runScenario(compiled, { ...base, matches: MM, extra: [...(base.extra || []), ...reset], end: 93 * S });
     if (sim.error) return { status: 'flag', summary: `Match 2 stopped with an error: ${sim.error.message}`, lines: [sim.error.line] };
     const d = firstDivergence(baseline, M[0].start, sim, MM[1].start);
     const leftovers = [];

@@ -112,4 +112,18 @@ const chk = (cond, msg) => { if (!cond) { fail++; console.log('  FAIL', msg); } 
   const b1 = bumpOf(G.clone(held));
   chk(b1 && b1.status === 'pass', 'with the hold, a short 0.5 s before the start is not taken as the start: ' + (b1 && b1.summary.slice(0, 80)));
 }
+// ---- Second match, no reset: the field is reset between trials, the sketch's memory is not
+console.log('\n===== Second match, no reset');
+{
+  const second = p => C.stressTests(compile(G.generate(G.normalize(p)).code), p.script || [], {}).find(t => t.name === 'Second match, no reset');
+  for (const ex of G.EXAMPLES) chk(second(G.clone(ex)).status === 'pass', `${ex.name}: passes with the field reset between matches`);
+  // a machine that ends in DONE and never returns is still flagged: match 2 does nothing
+  const p = G.newProject('latch'); const m = p.machines[0];
+  const run = { id: G.nid('s'), name: 'RUN', x: 300, y: 40, actions: [{ k: 'motor', o: 'M1', dir: 'fwd', spd: 200 }] };
+  const done = { id: G.nid('s'), name: 'DONE', x: 560, y: 40, actions: [] };
+  m.states.push(run, done);
+  m.trans.push({ id: G.nid('t'), from: m.init, to: run.id, join: 'and', conds: [{ k: 'track', is: 'closed' }] }, { id: G.nid('t'), from: run.id, to: done.id, join: 'and', conds: [{ k: 'time', sec: 3 }] });
+  const r = second(p);
+  chk(r.status === 'flag' && /Match 2 differs/.test(r.summary), 'a machine that never leaves DONE is flagged: ' + r.summary.slice(0, 90));
+}
 console.log(fail ? `\n${fail} FAILED` : '\nall passed');
