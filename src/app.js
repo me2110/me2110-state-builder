@@ -1474,9 +1474,9 @@
   $('#tcopy').addEventListener('click', () => copySketch($('#tcopy')));
   $('#cwcopy').addEventListener('click', () => copySketch($('#cwcopy')));
   // ------------------------------------------------------------------ hand-off to the Logic Sandbox
-  // Both apps live on me2110.github.io, so they share browser storage: the sketch waits there for the
+  // Both apps live on me2110.martinjacobson.com, so they share browser storage: the sketch waits there for the
   // sandbox tab to pick it up. It also goes to the clipboard, for a sandbox opened some other way.
-  const SANDBOX_URL = 'https://me2110.github.io/me2110-logic-sandbox/';
+  const SANDBOX_URL = 'https://me2110.martinjacobson.com/me2110-logic-sandbox/';
   async function openInSandbox(code, what) {
     const errs = code ? [] : nowErrors();
     const text = code || fullSketch();

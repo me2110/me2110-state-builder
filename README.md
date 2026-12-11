@@ -2,9 +2,9 @@
 
 Build an ME2110 robot program without typing code, then test it on a virtual ME2110 driver board. It models the [me2110 library](https://github.com/me2110/me2110) v1.2.0 on a Teensy 4.1.
 
-**Open it:** [me2110.github.io/me2110-state-builder](https://me2110.github.io/me2110-state-builder/)
+**Open it:** [me2110.martinjacobson.com/me2110-state-builder](https://me2110.martinjacobson.com/me2110-state-builder/)
 
-To edit code by hand, run the full analysis on a pasted sketch, or watch a real Teensy live over USB, use the [ME2110 Logic Sandbox](https://me2110.github.io/me2110-logic-sandbox/). **Open in Logic Sandbox** sends the current sketch there in a new tab.
+To edit code by hand, run the full analysis on a pasted sketch, or watch a real Teensy live over USB, use the [ME2110 Logic Sandbox](https://me2110.martinjacobson.com/me2110-logic-sandbox/). **Open in Logic Sandbox** sends the current sketch there in a new tab.
 
 Current version: **v0.1 preview**. See [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
@@ -44,7 +44,7 @@ Each mode has a guided tour that opens the first time the mode is opened. **Tour
 
 ## Hand-off with the Logic Sandbox
 
-Both apps are served from `me2110.github.io`, so they share browser storage. **Open in Logic Sandbox** leaves the sketch there for the sandbox tab to pick up, and copies it to the clipboard as well. In the sandbox, **Open in the State Builder** above a State Builder sketch, and **Open this pattern in the State Builder** in Learn, send it back the same way. A hand-off is used once and expires after 5 minutes.
+Both apps are served from `me2110.martinjacobson.com`, so they share browser storage. **Open in Logic Sandbox** leaves the sketch there for the sandbox tab to pick up, and copies it to the clipboard as well. In the sandbox, **Open in the State Builder** above a State Builder sketch, and **Open this pattern in the State Builder** in Learn, send it back the same way. A hand-off is used once and expires after 5 minutes.
 
 ## Limits
 
