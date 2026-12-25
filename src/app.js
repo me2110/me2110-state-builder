@@ -1101,7 +1101,7 @@
     const slug = (title.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'robot') + '-run';
     window.SandboxReport.preview({
       title: 'Report figure: run timeline', sub: `${rows.filter(r => !r.sep && r.kind !== 'loops').length} rows, ${((t1 - t0) / S).toFixed(1)} s shown`, name: slug, orient: 'landscape',
-      render: (orient, crop) => window.SandboxReport.match({ title, sub: `Timeline of a run  ·  ${kind}  ·  me2110 library v1.2.0`, kind, rows, sim, t0, t1, mstart: m ? m.start : 0, stName, S, footer: `${title}  ·  run timeline  ·  ${kind}` }, orient, crop),
+      render: (orient, crop) => window.SandboxReport.match({ title, sub: `Timeline of a run  ·  ${kind}  ·  me2110 library v1.3.0`, kind, rows, sim, t0, t1, mstart: m ? m.start : 0, stName, S, footer: `${title}  ·  run timeline  ·  ${kind}` }, orient, crop),
       onSave: f => setStatus(`Saved ${f}. Insert it in a report as a picture.`, 'good'),
     });
   });

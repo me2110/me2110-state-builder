@@ -1,6 +1,6 @@
 # ME2110 State Builder
 
-Build an ME2110 robot program without typing code, then test it on a virtual ME2110 driver board. It models the [me2110 library](https://github.com/me2110/me2110) v1.2.0 on a Teensy 4.1.
+Build an ME2110 robot program without typing code, then test it on a virtual ME2110 driver board. It models the [me2110 library](https://github.com/me2110/me2110) v1.3.0 on a Teensy 4.1.
 
 **Open it:** [me2110.martinjacobson.com/me2110-state-builder](https://me2110.martinjacobson.com/me2110-state-builder/)
 

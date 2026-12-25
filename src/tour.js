@@ -314,7 +314,7 @@
       title: 'Switches bounce',
       anim: 'bounce',
       body: `<p>The timeline is zoomed in on the moment switch 4 closes. The <b>Button 4</b> row does not close cleanly: it flickers open and closed for a few milliseconds. Real metal contacts do this, and it is called <b>contact bounce</b>.</p>
-        <p>To a program that checks a thousand times a second, each flicker looks like a separate press. The State Builder turns on the library's <b>debounce</b> (10 ms, in the ⚙ project settings), so <code>readButton()</code> reports one clean change. Without it, a press counter would count several presses for one touch.</p>`,
+        <p>To a program that checks a thousand times a second, each flicker looks like a separate press. The State Builder turns on the library's <b>debounce</b> (15 ms, in the ⚙ project settings), so <code>readButton()</code> reports one clean change. Without it, a press counter would count several presses for one touch.</p>`,
       learn: [['debounce', 'Debouncing'], ['debounceInputs', 'debounceInputs()']],
       enter() {
         H.setPage('sim'); H.setDock('timeline'); ctx.zSim = null;
