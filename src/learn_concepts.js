@@ -580,7 +580,7 @@ add({
     'A failed read (-1) is not a distance. Averaging it in drags the result toward zero, which looks like an object suddenly very close. Skip -1 readings instead of storing them.',
     'If every recent read fails, there is no distance to report. Return -1 so the rest of the sketch can treat it as "no reading".',
   ],
-  watch: ['Averaging delays the response. With 5 readings, a step change takes about 5 readings to show fully. At one reading every 60 ms, that is 300 ms.', 'Take one reading per measurement. The ultrasonic sensor has a new measurement about every 60 ms and the LIDAR about every 33 ms. Reads closer together return the same value, and an average of copies smooths nothing.', 'Check for -1 before any comparison, with or without smoothing: `if (d >= 0 && d < 20)`.'],
+  watch: ['Averaging delays the response. With 5 readings, a step change takes about 5 readings to show fully. At one reading every 60 ms, that is 300 ms.', 'Take one reading per measurement. The ultrasonic sensor has a new measurement about every 60 ms and the LIDAR about every 33 ms. Reads closer together return the same value, and an average of copies smooths nothing. [[ultrasonicReady|ultrasonicReady() and lidarReady()]] are true once for each new one.', 'Check for -1 before any comparison, with or without smoothing: `if (d >= 0 && d < 20)`.'],
   trade: ['More readings: steadier, slower. Fewer readings: faster, noisier.', 'A median of 3 or 5 readings rejects single wild readings better than an average and keeps sharp steps, at the cost of a sort.'],
   code: `#include <me2110.h>
 me2110 robot(1);
@@ -613,12 +613,10 @@ void setup() {
   Serial.begin(9600);
 }
 
-int d = -1;                    // the smoothed distance
-unsigned long lastSample = 0;  // millis() when the last reading was added
+int d = -1;          // the smoothed distance
 
 void loop() {
-  if (millis() - lastSample >= 60) {   // the sensor has a new measurement about every 60 ms
-    lastSample = millis();
+  if (robot.ultrasonicReady()) {   // true once per new measurement
     d = smoothDistance(robot.readUltrasonic());
   }
   if (d >= 0 && d < 20) {
@@ -638,7 +636,7 @@ void loop() {
       script: [{ ref: 'match', t: 1, input: 'US', action: 'ramp', value: 10, dur: 5000 }],
     }),
   },
-  see: ['readUltrasonic', 'readLIDAR', 'hysteresis'],
+  see: ['ultrasonicReady', 'readUltrasonic', 'readLIDAR', 'hysteresis'],
 });
 
 add({

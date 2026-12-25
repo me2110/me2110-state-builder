@@ -31,8 +31,8 @@ class Me2110 {
     // v1.3.0: switches sampled by the 1 kHz tick while a debounce window is set
     this.inStable = new Array(10).fill(0); this.inCount = new Array(10).fill(0); this.inLatch = new Array(10).fill(false);
     // v1.3.0: range sensors return the latest finished measurement without waiting
-    this.us = { ever: false, lastCall: 0, trig: -1e12, pending: null, last: -1 };
-    this.lidar = { ever: false, lastCall: 0, initAt: 0, poll: 0, next: 0, last: -1 };
+    this.us = { ever: false, lastCall: 0, trig: -1e12, pending: null, last: -1, fresh: false };
+    this.lidar = { ever: false, lastCall: 0, initAt: 0, poll: 0, next: 0, last: -1, fresh: false, missAt: 0 };
     // constructor drives all outputs low
     for (const p of [33, 32, 28, 29, 31, 30, 23, 22, 7, 6, 5, 4]) rt.pinOut(p, 0, true);
   }
@@ -175,12 +175,34 @@ class Me2110 {
     return { dur, cm: Math.trunc((dur * 0.0343) / 2) };
   }
   *readUltrasonic(line) {
+    const rt = this.rt, U = this.us;
+    // read twice in one pass of loop() (an averaging loop, usually): the second read is the same measurement
+    if (rt.phase === 'loop' && U.loop === rt.loopCount && rt.now - U.lastCall <= 200000) rt.note('sameread', line, 'readUltrasonic() is called more than once in the same pass of loop(). With library v1.3.0 it returns the latest finished measurement without waiting, and a new one arrives about every 60 ms, so reads this close together return the same value. To average, take one reading each time robot.ultrasonicReady() returns true.');
+    U.loop = rt.loopCount;
+    yield* this.usService(line, 'readUltrasonic()');
+    return U.last;
+  }
+  // true once for each finished measurement, a missed echo (-1) included. Keeps the sensor going by itself.
+  *ultrasonicReady(line) {
+    this.readyTwice(this.us, 'ultrasonicReady()', line);
+    yield* this.usService(line, 'ultrasonicReady()');
+    return this.takeFresh(this.us, line);
+  }
+  takeFresh(D, line) {
+    const fresh = D.fresh; D.fresh = false;
+    if (fresh) { D.readyLoop = this.rt.loopCount; D.readyLine = line; }
+    return fresh;
+  }
+  // checked in two places in one pass: the first check takes the new reading and the second one misses it
+  readyTwice(D, call, line) {
+    const rt = this.rt;
+    if (rt.phase === 'loop' && D.readyLoop === rt.loopCount && D.readyLine !== line) rt.note('readytwice', line, `${call} is called in two places in the same pass of loop(). It returns true once for each new measurement, so the first check takes the reading and this one returns false. Check once and keep the answer in a bool variable.`);
+  }
+  // one step of the sensor, shared by readUltrasonic() and ultrasonicReady()
+  *usService(line, call) {
     const rt = this.rt, U = this.us; rt.noteInputUse('US', line);
     const t0 = rt.now;
     const polling = U.ever && (t0 - U.lastCall) <= 200000;
-    // read twice in one pass of loop() (an averaging loop, usually): the second read is the same measurement
-    if (polling && rt.phase === 'loop' && U.loop === rt.loopCount) rt.note('sameread', line, 'readUltrasonic() is called more than once in the same pass of loop(). With library v1.3.0 it returns the latest finished measurement without waiting, and a new one arrives about every 60 ms, so reads this close together return the same value. To average, take one reading every 60 ms.');
-    U.loop = rt.loopCount;
     U.lastCall = t0; U.ever = true;
     if (!polling) {
       yield* rt.advance(12);
@@ -188,19 +210,19 @@ class Me2110 {
       const m = this.usMeasure();
       if (!m) { yield* rt.advance(32000); U.last = -1; }
       else { yield* rt.advance(450 + m.dur); U.last = m.cm; }
+      U.fresh = true;
       rt.recRead('US', U.last, line);
-      rt.blocked(line, rt.now - t0, 'readUltrasonic()');
-      return U.last;
+      rt.blocked(line, rt.now - t0, call);
+      return;
     }
-    if (U.pending && U.pending.m && t0 >= U.pending.at) { U.last = U.pending.m.cm; U.pending = null; rt.recRead('US', U.last, line); }
+    if (U.pending && U.pending.m && t0 >= U.pending.at) { U.last = U.pending.m.cm; U.pending = null; U.fresh = true; rt.recRead('US', U.last, line); }
     if (t0 - U.trig >= 60000) {
-      if (U.pending) { U.last = -1; rt.recRead('US', -1, line); }   // the last ping never came back
+      if (U.pending) { U.last = -1; U.fresh = true; rt.recRead('US', -1, line); }   // the last ping never came back
       yield* rt.advance(12);
       U.trig = rt.now;
       const m = this.usMeasure();
       U.pending = { m, at: m ? rt.now + 450 + m.dur : Infinity };
     } else yield* rt.advance(2);
-    return U.last;
   }
   // v1.3.0: the sensor measures continuously, about every 33 ms, and the call returns the latest finished
   // measurement. It asks the sensor whether a new one is ready at most every 5 ms. The first call, and the
@@ -212,15 +234,28 @@ class Me2110 {
     return Math.max(0, Math.round(L.mm + (L.noise ? (rt.rand() * 2 - 1) * (1 + 0.02 * L.mm) : 0)));   // noise: ±(1 mm + 2%)
   }
   *readLIDAR(line) {
+    const rt = this.rt, D = this.lidar;
+    if (rt.phase === 'loop' && D.loop === rt.loopCount && rt.now - D.lastCall <= 200000) rt.note('sameread', line, 'readLIDAR() is called more than once in the same pass of loop(). With library v1.3.0 it returns the latest finished measurement without waiting, and a new one arrives about every 33 ms, so reads this close together return the same value. To average, take one reading each time robot.lidarReady() returns true.');
+    D.loop = rt.loopCount;
+    yield* this.lidarService(line, 'readLIDAR()');
+    return D.last;
+  }
+  // true once for each finished measurement, a failed one (-1) included. Keeps the sensor going by itself.
+  // While the sensor is not answering, each 33 ms without a measurement counts as one more miss.
+  *lidarCheck(line) {
+    this.readyTwice(this.lidar, 'lidarReady()', line);
+    yield* this.lidarService(line, 'lidarReady()');
+    return this.takeFresh(this.lidar, line);
+  }
+  // one step of the sensor, shared by readLIDAR() and lidarReady()
+  *lidarService(line, call) {
     const rt = this.rt, D = this.lidar; rt.noteInputUse('LIDAR', line);
     const t0 = rt.now;
     const L = rt.inputs.lidar;
     let polling = D.ever && (t0 - D.lastCall) <= 200000;
-    if (polling && rt.phase === 'loop' && D.loop === rt.loopCount) rt.note('sameread', line, 'readLIDAR() is called more than once in the same pass of loop(). With library v1.3.0 it returns the latest finished measurement without waiting, and a new one arrives about every 33 ms, so reads this close together return the same value. To average, take one reading every 35 ms.');
-    D.loop = rt.loopCount;
     D.lastCall = t0; D.ever = true;
-    const lost = () => { D.last = -1; this.lidarReady = false; D.initAt = rt.now; rt.recRead('LIDAR', -1, line); };
-    const store = () => { D.last = this.lidarValue(); rt.recRead('LIDAR', D.last, line); };
+    const lost = () => { D.last = -1; this.lidarReady = false; D.initAt = rt.now; D.fresh = true; D.missAt = rt.now; rt.recRead('LIDAR', -1, line); };
+    const store = () => { D.last = this.lidarValue(); D.fresh = true; D.missAt = rt.now; rt.recRead('LIDAR', D.last, line); };
     if (!this.lidarReady && (!this.lidarInit || t0 - D.initAt >= 1000000)) {
       this.lidarInit = true; D.last = -1;
       if (L.unplugged) { yield* rt.advance(2000); this.lidarReady = false; rt.recRead('LIDAR', -1, line); }
@@ -241,9 +276,11 @@ class Me2110 {
         if (L.unplugged) lost();
         else if (rt.now >= D.next) { yield* rt.advance(300); store(); while (D.next <= rt.now) D.next += 33000; }
       } else yield* rt.advance(2);
-    } else yield* rt.advance(2);
-    if (rt.now - t0 >= 1000) rt.blocked(line, rt.now - t0, 'readLIDAR()');
-    return D.last;
+    } else {
+      if (!polling || t0 - D.missAt >= 33000) { D.fresh = true; D.missAt = t0; }
+      yield* rt.advance(2);
+    }
+    if (rt.now - t0 >= 1000) rt.blocked(line, rt.now - t0, call);
   }
   doEncoder() {
     const rt = this.rt;

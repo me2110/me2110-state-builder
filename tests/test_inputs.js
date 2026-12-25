@@ -39,4 +39,17 @@ const rate = (call, inputs) => { const sim = run(`${H}int d = 0;\nvoid setup() {
   const sim = run(`${H}void setup() {}\nvoid loop() { long sum = 0; for (int i = 0; i < 5; i++) sum = sum + robot.readUltrasonic(); delay(5); }\n`, [], { us: { cm: 80, noise: false } });
   ok([...sim.notes.values()].some(n => n.kind === 'sameread'), 'five reads in one pass of loop() raise the "same measurement" note');
 }
+
+console.log('new-reading checks');
+// n: how often the check was true, bad: how many of those reads were -1, over about 6 s in the match
+const ready = (body, inputs, slow) => { const sim = run(`${H}int n = 0;\nint bad = 0;\nint d = 0;\nvoid setup() { robot.telemetry(true); robot.watch("n", n); robot.watch("bad", bad); robot.watch("d", d); }\nvoid loop() {\n  if (millis() > 6000) return;\n${body}\n${slow ? `  delay(${slow});\n` : ''}}\n`, [], inputs); return { ...sim.prog.globals(), sim }; };
+const US = '  if (robot.ultrasonicReady()) { n = n + 1; d = robot.readUltrasonic(); if (d < 0) bad = bad + 1; }', LI = US.replace('ultrasonicReady', 'lidarReady').replace('readUltrasonic', 'readLIDAR');
+const has = (r, kind) => [...r.sim.notes.values()].some(x => x.kind === kind);
+{ const r = ready(US, { us: { cm: 100, noise: false } }); ok(r.n >= 85 && r.n <= 101 && r.bad === 0 && r.d >= 99, `ultrasonicReady() alone keeps the sensor going: ${r.n} new readings in 5.7 s`); ok(!has(r, 'sameread') && !has(r, 'readytwice'), 'check then read raises no note'); }
+{ const r = ready('  d = robot.readUltrasonic();\n  if (robot.ultrasonicReady()) n = n + 1;', { us: { cm: 100, noise: false } }); ok(r.n >= 85 && r.n <= 101, `reading first, then checking: ${r.n} new readings`); }
+{ const r = ready(US, { us: { noTarget: true, noise: false } }); ok(r.bad === r.n && r.n >= 85 && r.n <= 101, `nothing in range: each missed echo counts once (${r.bad})`); }
+{ const r = ready(US, { us: { cm: 100, noise: false } }, 300); ok(r.n >= 16, `loop() every 300 ms: every check has a new reading (${r.n})`); }
+{ const r = ready(LI, { lidar: { mm: 400, noise: false } }); ok(r.n >= 155 && r.n <= 175 && r.bad === 0 && r.d === 400, `lidarReady() alone keeps the sensor going: ${r.n} new readings`); }
+{ const r = ready(LI, { lidar: { unplugged: true, noise: false } }); ok(r.bad === r.n && r.n >= 150 && r.n <= 175, `LIDAR unplugged: misses arrive at the measurement rate (${r.bad})`); }
+{ const r = ready('  if (robot.ultrasonicReady()) n = n + 1;\n  if (robot.ultrasonicReady()) bad = bad + 1;', { us: { cm: 100, noise: false } }); ok(r.bad === 0 && has(r, 'readytwice'), 'checking in two places in one pass raises a note'); }
 console.log(fail ? `\n${fail} FAILED` : '\nall passed'); process.exit(fail ? 1 : 0);
