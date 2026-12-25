@@ -507,13 +507,12 @@
     // Library v1.3.0: a range sensor read returns the latest finished measurement without waiting, and a new
     // one arrives about every 60 ms (ultrasonic) or 33 ms (LIDAR). An average must take one sample per
     // measurement, not one per pass of loop(), or it would average copies of the same reading.
-    const SAMPLE_MS = { us: 60, lidar: 35 };
+    const READY = { us: 'robot.ultrasonicReady()', lidar: 'robot.lidarReady()' };
     for (const k of Object.keys(SENS)) if (u.sensors.has(k)) {
       const v = SENS[k].v, n = smoothN(k);
       const decl = [[`int ${v} = 0;`, SENS[k].note + (n ? `, averaged over ${n} readings` : '')]];
-      if (n && SAMPLE_MS[k]) {
-        decl.push([`unsigned long ${v}At = 0;`, `millis() when the last ${v} reading was added to the average`]);
-        inputs.push({ decl, read: [`if (millis() - ${v}At >= ${SAMPLE_MS[k]}) {   // the sensor has a new measurement about every ${SAMPLE_MS[k]} ms`, `  ${v}At = millis();`, `  ${v} = ${smoothFn(k)}(${SENS[k].read});`, '}'] });
+      if (n && READY[k]) {
+        inputs.push({ decl, read: [`if (${READY[k]}) {   // true once per new measurement`, `  ${v} = ${smoothFn(k)}(${SENS[k].read});`, '}'] });
       } else inputs.push({ decl, read: [`${v} = ${n ? `${smoothFn(k)}(${SENS[k].read})` : SENS[k].read};`] });
     }
     if (u.match) inputs.push({

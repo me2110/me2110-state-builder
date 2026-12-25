@@ -7,7 +7,7 @@ The State Builder moves out of the ME2110 Logic Sandbox into its own app, with a
 ### Library v1.3.0 inputs
 - The simulator follows library v1.3.0: switches are filtered once per millisecond while a debounce window is set, a closure that comes and goes between two reads is reported once, and range sensor reads do not hold up `loop()`.
 - **Debounce default is 15 ms**, up from 10, for new timelines and diagrams, to match the window the course uses. A press must last 16 ms or longer to count. Saved work keeps the window it was saved with.
-- **Smoothing takes one reading per measurement.** A smoothed ultrasonic or LIDAR condition adds a reading to its average every 60 ms or 35 ms, the rate at which the sensor has a new measurement. Reading on every pass would average copies of one reading.
+- **Smoothing takes one reading per measurement.** A smoothed ultrasonic or LIDAR condition adds a reading to its average only when `robot.ultrasonicReady()` or `robot.lidarReady()` reports a new measurement. Reading on every pass would average copies of one reading, and one missed echo would count many times. Generated sketches with a smoothed range sensor need library v1.3.0.
 - Learn pages are updated to match.
 
 ### Robustness (December 9, 2026)

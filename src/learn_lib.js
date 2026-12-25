@@ -645,7 +645,7 @@ add({
   watch: [
     '-1 is not a distance. `if (d < 20)` treats -1 as very close. Check `d >= 0` first, or use a filter that skips -1. See [[smooth|Smoothing and rejecting -1]].',
     'Soft, angled or narrow targets may not echo. Readings jump when the beam edge clips an object.',
-    'Two reads less than 60 ms apart return the same measurement. An average must take one reading every 60 ms on a [[millis|millis()]] timer, not several reads in a row. See [[smooth|Smoothing and rejecting -1]].',
+    'Two reads less than 60 ms apart return the same measurement. To average readings or count missed echoes, act once per measurement with [[ultrasonicReady|ultrasonicReady()]]. See [[smooth|Smoothing and rejecting -1]].',
   ],
   trade: ['Averaging several readings steadies the value but delays the response to a moving target.'],
   code: `#include <me2110.h>
@@ -668,7 +668,7 @@ void loop() {
   script: [{ ref: 'match', t: 1, input: 'US', action: 'ramp', value: 10, dur: 5000 }, { ref: 'match', t: 8, input: 'US', action: 'notarget' }],
   scriptNote: 'The input script moves a target from 100 cm to 10 cm, then removes it. The reading changes to -1 within about 120 ms, and `loop()` keeps its speed.',
   builder: { text: 'An **Ultrasonic** condition compares the distance with a number. Builder code skips -1 automatically (`ultrasonic >= 0 && ...`). **Smoothing** averages recent readings and skips failed reads.' },
-  see: ['smooth', 'readLIDAR', 'loop'],
+  see: ['ultrasonicReady', 'smooth', 'readLIDAR', 'loop'],
 });
 
 add({
@@ -684,7 +684,7 @@ add({
     'A sensor that is missing or stops answering returns -1. The library tries to start it again once per second, so a sensor plugged back in recovers without a power cycle.',
   ],
   watch: [
-    'Two reads less than 33 ms apart return the same measurement. An average must take one reading every 35 ms on a [[millis|millis()]] timer. See [[smooth|Smoothing and rejecting -1]].',
+    'Two reads less than 33 ms apart return the same measurement. To average readings or count failed ones, act once per measurement with [[ultrasonicReady|lidarReady()]]. See [[smooth|Smoothing and rejecting -1]].',
     'Treat both -1 and 8190 as "no reading". A test such as `lidar < 150` is false for 8190 but true for -1, so check for -1 first.',
     'Dark or shiny surfaces and bright light shorten the range.',
   ],
@@ -692,27 +692,97 @@ add({
   code: `#include <me2110.h>
 me2110 robot(1);
 
-unsigned long lastRead = 0;
-int lidar = -1;
-
 void setup() {
   robot.competitionMode(true);   // outputs run only while the track is closed
 }
 
 void loop() {
-  // read every 100 ms instead of every pass, so switches stay responsive
-  if (millis() - lastRead >= 100) {
-    lastRead = millis();
-    lidar = robot.readLIDAR();
-  }
+  int lidar = robot.readLIDAR();     // the latest measurement, without waiting
   bool close = lidar >= 0 && lidar < 150;
   robot.digital(1, close ? 1 : 0);   // DO1 on when something is within 150 mm
 }
 `,
   script: [{ ref: 'match', t: 2, input: 'LIDAR', action: 'ramp', value: 100, dur: 5000 }],
   scriptNote: 'The input script moves a target in to 100 mm over 5 s.',
-  builder: { text: 'A **LIDAR** condition compares the distance with a number and skips -1 automatically. Each read pauses the loop, so a diagram that reads LIDAR responds more slowly to switches.' },
-  see: ['readUltrasonic', 'smooth', 'loop'],
+  builder: { text: 'A **LIDAR** condition compares the distance with a number and skips -1 automatically. **Smoothing** averages recent readings and skips failed reads.' },
+  see: ['ultrasonicReady', 'smooth', 'readUltrasonic', 'loop'],
+});
+
+add({
+  id: 'ultrasonicReady', group: 'Inputs', nav: 'ultrasonicReady(), lidarReady()', title: 'robot.ultrasonicReady() and robot.lidarReady()', keys: 'new reading fresh measurement average count missed echoes once per measurement ready',
+  sig: 'bool ultrasonicReady()     bool lidarReady()',
+  sum: 'Returns true once for each new measurement, so a sketch can average readings or count missed echoes without repeats.',
+  demoHint: 'Lose one echo and compare the two counts',
+  demo(box) {
+    let t = 0, lose = false, everyPass = 0, checked = 0, cur = true;   // time runs 20 times slower than the sensor
+    const PING = 60, PASS = 5, W = 480, cols = [];
+    const cv = K.canvas(560, 130), msg = K.msg(), sP = K.stat('Misses counted on every pass', '0'), sC = K.stat('Misses counted with the check', '0');
+    box.append(cv.el, K.row(K.btn('Lose one echo', () => { lose = true; msg.set(''); }, 'primary'), K.btn('Reset counts', () => { everyPass = 0; checked = 0; msg.set(''); })), K.stats(sP, sC), msg.el);
+    return {
+      tick(dt) {
+        const t0 = t; t += dt / 20;
+        for (let k = Math.floor(t0 / PASS) + 1; k * PASS <= t; k++) {
+          const fresh = k * PASS % PING === 0;
+          if (fresh) { cur = !lose; if (lose) { checked++; msg.set('One missed echo. It counts once with the check, and once per pass of `loop()` without it.'); } lose = false; }
+          if (!cur) everyPass++;
+          cols.push({ t: k * PASS, fresh, ok: cur }); if (cols.length > 80) cols.shift();
+        }
+        sP.set(String(everyPass), everyPass > checked ? 'bad' : ''); sC.set(String(checked), checked ? 'good' : '');
+        const g = cv.ctx; cv.clear();
+        K.band(g, 10, 10, 540, 46, 'PASSES OF loop(): each reads the latest measurement'); K.band(g, 10, 66, 540, 46, 'ultrasonicReady() IS TRUE');
+        for (const c of cols) {
+          const x = 544 - (t - c.t) / 300 * W; if (x < 16) continue;
+          g.fillStyle = c.ok ? C.navy : C.bad; g.fillRect(x, 34, 3, 16);
+          if (c.fresh) g.fillRect(x, 88, 5, 18);
+        }
+        K.text(g, 'red: missed echo (-1)', 14, 122, { size: 10.5, color: C.text3 });
+      },
+    };
+  },
+  returns: '**true** once for each new measurement, about every 60 ms (ultrasonic) or 33 ms (LIDAR). **false** on every other pass.',
+  how: [
+    '`loop()` passes many times between measurements, and [[readUltrasonic|readUltrasonic()]] returns the same value until the next one finishes. The check marks the one pass where the value is new.',
+    'A missed echo (-1) is a finished measurement too, so the check is true once for each miss. Four misses in a row means four pings with no echo, about a quarter of a second.',
+    'The check keeps the sensor measuring by itself. The first check, and the first after a pause of more than 200 ms, waits for a measurement as a read does.',
+  ],
+  steps: ['Check once per pass: `if (robot.ultrasonicReady()) {`', 'Inside the braces, read the sensor, then update the average or count the miss.', 'Keep outputs and decisions outside the braces so they run on every pass.'],
+  watch: [
+    'Check each sensor in one place. The first check in a pass takes the new reading, and a second one returns false. Keep the answer in a `bool` when two places need it.',
+    'A plain threshold, such as stopping under 20 cm, does not need the check. Repeated copies of one reading give the same answer.',
+    'Needs library v1.3.0. An older library stops the build with "no member named".',
+  ],
+  code: `#include <me2110.h>
+me2110 robot(1);
+
+int d = -1;       // latest good distance in cm
+int misses = 0;   // missed echoes in a row
+
+void setup() {
+  robot.competitionMode(true);   // outputs run only while the track is closed
+}
+
+void loop() {
+  if (robot.ultrasonicReady()) {          // true once per new measurement
+    int reading = robot.readUltrasonic();
+    if (reading < 0) {
+      misses = misses + 1;
+    } else {
+      misses = 0;
+      d = reading;                        // keep the last good distance through a miss
+    }
+  }
+
+  if (misses >= 4 || (d >= 0 && d < 20)) {
+    robot.moveMotor(1, 1, 0);             // no echo for 4 pings, or something within 20 cm
+  } else {
+    robot.moveMotor(1, 1, 180);
+  }
+}
+`,
+  script: [{ ref: 'match', t: 1, input: 'US', action: 'ramp', value: 40, dur: 3000 }, { ref: 'match', t: 6, input: 'US', action: 'notarget' }],
+  scriptNote: 'The input script moves a target in to 40 cm, then removes it. The motor runs through single missed echoes and stops after four in a row.',
+  builder: { text: '**Smoothing** in an Ultrasonic or LIDAR condition adds this check to the generated code.' },
+  see: ['smooth', 'readUltrasonic', 'readLIDAR'],
 });
 
 // ------------------------------------------------------------------ Encoder

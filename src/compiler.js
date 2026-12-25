@@ -1303,6 +1303,8 @@ class Codegen {
         case 'readPOT': need(0); this.noteRead('pot', line); return { code: `${L}.readPOT()`, type: T.i32 };
         case 'readUltrasonic': need(0); this.noteRead('ultrasonic', line); return { code: `(yield* ${L}.readUltrasonic(${line}))`, type: T.i32 };
         case 'readLIDAR': need(0); this.noteRead('lidar', line); return { code: `(yield* ${L}.readLIDAR(${line}))`, type: T.i32 };
+        case 'ultrasonicReady': need(0); return { code: `(yield* ${L}.ultrasonicReady(${line}))`, type: T.bool };
+        case 'lidarReady': need(0); return { code: `(yield* ${L}.lidarCheck(${line}))`, type: T.bool };   // lidarReady in the runtime is the sensor's state
         case 'debounceInputs': need(1); return { code: `${L}.debounceInputs(${num(0)},${line})`, type: T.void };
         case 'competitionMode': if (A.length === 0) return { code: `${L}.compMode`, type: T.bool }; need(1); return { code: `${L}.competitionMode(${num(0)},${line})`, type: T.void };
         case 'doEncoder': need(0); return { code: `${L}.doEncoder()`, type: T.void };
@@ -1407,7 +1409,7 @@ const ALL_BUILTINS = ['pinMode', 'digitalWrite', 'digitalRead', 'analogRead', 'a
   'noInterrupts', 'interrupts', 'min', 'max', 'abs', 'constrain', 'map', 'sq', 'sqrt', 'sin', 'cos', 'tan', 'atan2', 'pow', 'random', 'randomSeed',
   'round', 'floor', 'ceil', 'fabs', 'bitRead', 'isnan', 'yield'];
 const MEMBERS = {
-  me2110: ['digital', 'moveMotor', 'readButton', 'trackCircuit', 'readPOT', 'readUltrasonic', 'readLIDAR', 'debounceInputs', 'competitionMode', 'doEncoder', 'encoderCount', 'encoderDir', 'telemetry', 'watch'],
+  me2110: ['digital', 'moveMotor', 'readButton', 'trackCircuit', 'readPOT', 'readUltrasonic', 'readLIDAR', 'ultrasonicReady', 'lidarReady', 'debounceInputs', 'competitionMode', 'doEncoder', 'encoderCount', 'encoderDir', 'telemetry', 'watch'],
   Serial: ['begin', 'end', 'print', 'println', 'printf', 'write', 'available', 'read', 'peek', 'flush'],
   IntervalTimer: ['begin', 'update', 'end', 'priority'],
   String: ['length', 'toInt', 'toFloat', 'c_str', 'equals', 'indexOf', 'substring', 'charAt', 'startsWith', 'endsWith'],
