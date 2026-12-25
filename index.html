@@ -1250,7 +1250,7 @@ body.src-timeline #codewin .bside { display: none !important; }
   <button id="tourbtn" class="tbtn" title="Guided tour: build a small robot program step by step"><svg class="ic" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 5.2-7 13-7 13S5 14.2 5 9a7 7 0 0 1 7-7zm0 4.5A2.5 2.5 0 1 0 12 11.5 2.5 2.5 0 0 0 12 6.5z"/></svg>Tour</button>
   <button id="learnbtn" class="tbtn" title="Library reference and concepts with live demos" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v16H7.5a.5.5 0 0 0 0 1H20v3H7.5A2.5 2.5 0 0 1 5 19.5zm2 0v12.55A2.5 2.5 0 0 1 7.5 17H18V4H7.5a.5.5 0 0 0-.5.5zM9 7h7v2H9z"/></svg>Learn</button>
   <button id="boardbtn" class="tbtn" title="Show or hide the driver board window" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2v10h14V7zm2 2h4v6H7zm6 0h4v2h-4zm0 4h4v2h-4z"/></svg>Board</button>
-  <span class="libver" title="Simulated library and controller">me2110 v1.2.0 · Teensy 4.1</span>
+  <span class="libver" title="Simulated library and controller">me2110 v1.3.0 · Teensy 4.1</span>
   <button id="helpbtn" class="iconbtn" title="How it works" aria-label="How it works"><svg class="ic" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 17h-2v-2h2zm2.1-7.8-.9.9c-.7.7-1.2 1.3-1.2 2.9h-2v-.5c0-1.1.4-2.1 1.2-2.8l1.2-1.3c.4-.4.6-.9.6-1.4a2 2 0 0 0-4 0H8a4 4 0 0 1 8 0c0 .9-.4 1.7-.9 2.2z"/></svg></button>
 </header>
 <main class="work" id="main">
@@ -1412,7 +1412,7 @@ body.src-timeline #codewin .bside { display: none !important; }
 </div>
 <div id="help" role="dialog" aria-modal="true" aria-label="How the State Builder works"><div class="card">
   <h2>How the State Builder works <span style="font-size:14px;color:var(--md-on-surface-var)">v0.1 preview</span></h2>
-  <p>The State Builder writes Arduino code for an ME2110 robot without typing any code. It runs the code on a virtual ME2110 driver board with the me2110 library v1.2.0, so the logic can be tested before anything is wired. Each mode has a guided <b>Tour</b> that opens the first time the mode is opened.</p>
+  <p>The State Builder writes Arduino code for an ME2110 robot without typing any code. It runs the code on a virtual ME2110 driver board with the me2110 library v1.3.0, so the logic can be tested before anything is wired. Each mode has a guided <b>Tour</b> that opens the first time the mode is opened.</p>
   <h3>Two modes</h3>
   <ul>
     <li><b>Timeline</b> lays out the 40 s match like a video editor. Each block runs one output: on at its start, off at its end. A block can wait for a switch or sensor before it starts, and halt for good when a switch or sensor says so. Start here.</li>
@@ -6262,7 +6262,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
     box.append(
       chk(st.compMode, v => st.compMode = v, 'Competition mode', 'Outputs run only while the track circuit is closed (robot.competitionMode)'),
       chk(st.printStates, v => st.printStates = v, 'Print states to Serial', 'Print a line to the Serial Monitor on every state change'),
-      chk(st.telemetry !== false, v => st.telemetry = v, 'Telemetry', 'Stream the machines and variables over USB to the Hardware view in the Logic Sandbox (robot.telemetry and robot.watch, me2110 library v1.2.0)'),
+      chk(st.telemetry !== false, v => st.telemetry = v, 'Telemetry', 'Stream the machines and variables over USB to the Hardware view in the Logic Sandbox (robot.telemetry and robot.watch, me2110 library v1.2.0 or later)'),
       el('span', { class: 'bdeb' }, chk(st.debounceOn, v => { st.debounceOn = v; if (v && !(+st.debounce > 0)) st.debounce = 15; }, 'Debounce switches', 'A switch must hold steady this long before a change counts (robot.debounceInputs)'),
         st.debounceOn ? [numIn(st.debounce, (v, h) => mut(() => st.debounce = Math.max(1, Math.round(v)), { hist: h }), { min: 1, max: 200, w: 56, label: 'Debounce window in ms' }), el('span', { class: 'bunit' }, 'ms')] : null),
       // Ride through track dropouts: needs competition mode, which keeps the outputs off once the track opens
@@ -9695,7 +9695,7 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
     const tags = new Map();
     let n = 0;
     p.machines.forEach(m => orderTrans(m, orderStates(m)).forEach(t => tags.set(t.id, 'T' + (++n))));
-    const tb = r.titleBlock(p.name || 'Robot program', `State machine diagram  ·  ${p.machines.length} machine${p.machines.length === 1 ? '' : 's'} running side by side  ·  me2110 library v1.2.0`, [r.today(), 'ME2110 State Builder'], W);
+    const tb = r.titleBlock(p.name || 'Robot program', `State machine diagram  ·  ${p.machines.length} machine${p.machines.length === 1 ? '' : 's'} running side by side  ·  me2110 library v1.3.0`, [r.today(), 'ME2110 State Builder'], W);
     let body = tb.svg, y = tb.h;
     if (p.desc) { const ls = r.wrap(p.desc, 9, W); ls.forEach((l, i) => { body += r.text(l, { x: 0, y: y + 9 + i * 11.5, size: 9, fill: r.MUTED }); }); y += ls.length * 11.5 + 6; }
     if (layout === 'side') {
@@ -9773,7 +9773,7 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
   const OUT_STYLE = { M1: ['#003057', '#d7e2ee', 'none'], M2: ['#1d6f87', '#d6ecf1', 'diag'], D1: ['#8a6200', '#fbeec4', 'dots'], D2: ['#6b5a22', '#efe8d0', 'cross'], D3: ['#6d2e9e', '#ece0f6', 'horiz'], D4: ['#2e6b45', '#dcefe3', 'vert'] };
   function timelineLayout(tl, W) {
     const r = R(), T = TG(), MATCH = T.MATCH_S;
-    const tb = r.titleBlock(tl.name || 'Robot program', `Timeline  ·  ${tl.blocks.length} block${tl.blocks.length === 1 ? '' : 's'}  ·  40 s match  ·  me2110 library v1.2.0`, [r.today(), 'ME2110 State Builder'], W);
+    const tb = r.titleBlock(tl.name || 'Robot program', `Timeline  ·  ${tl.blocks.length} block${tl.blocks.length === 1 ? '' : 's'}  ·  40 s match  ·  me2110 library v1.3.0`, [r.today(), 'ME2110 State Builder'], W);
     let body = tb.svg, y = tb.h;
     if (tl.desc) { const ls = r.wrap(tl.desc, 9, W); ls.forEach((l, i) => { body += r.text(l, { x: 0, y: y + 9 + i * 11.5, size: 9, fill: r.MUTED }); }); y += ls.length * 11.5 + 6; }
     // number blocks by start time, then row
@@ -10716,7 +10716,7 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
       title: 'Switches bounce',
       anim: 'bounce',
       body: `<p>The timeline is zoomed in on the moment switch 4 closes. The <b>Button 4</b> row does not close cleanly: it flickers open and closed for a few milliseconds. Real metal contacts do this, and it is called <b>contact bounce</b>.</p>
-        <p>To a program that checks a thousand times a second, each flicker looks like a separate press. The State Builder turns on the library's <b>debounce</b> (10 ms, in the ⚙ project settings), so <code>readButton()</code> reports one clean change. Without it, a press counter would count several presses for one touch.</p>`,
+        <p>To a program that checks a thousand times a second, each flicker looks like a separate press. The State Builder turns on the library's <b>debounce</b> (15 ms, in the ⚙ project settings), so <code>readButton()</code> reports one clean change. Without it, a press counter would count several presses for one touch.</p>`,
       learn: [['debounce', 'Debouncing'], ['debounceInputs', 'debounceInputs()']],
       enter() {
         H.setPage('sim'); H.setDock('timeline'); ctx.zSim = null;
@@ -12556,7 +12556,7 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
     const slug = (title.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'robot') + '-run';
     window.SandboxReport.preview({
       title: 'Report figure: run timeline', sub: `${rows.filter(r => !r.sep && r.kind !== 'loops').length} rows, ${((t1 - t0) / S).toFixed(1)} s shown`, name: slug, orient: 'landscape',
-      render: (orient, crop) => window.SandboxReport.match({ title, sub: `Timeline of a run  ·  ${kind}  ·  me2110 library v1.2.0`, kind, rows, sim, t0, t1, mstart: m ? m.start : 0, stName, S, footer: `${title}  ·  run timeline  ·  ${kind}` }, orient, crop),
+      render: (orient, crop) => window.SandboxReport.match({ title, sub: `Timeline of a run  ·  ${kind}  ·  me2110 library v1.3.0`, kind, rows, sim, t0, t1, mstart: m ? m.start : 0, stName, S, footer: `${title}  ·  run timeline  ·  ${kind}` }, orient, crop),
       onSave: f => setStatus(`Saved ${f}. Insert it in a report as a picture.`, 'good'),
     });
   });

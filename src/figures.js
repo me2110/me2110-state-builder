@@ -229,7 +229,7 @@
     const tags = new Map();
     let n = 0;
     p.machines.forEach(m => orderTrans(m, orderStates(m)).forEach(t => tags.set(t.id, 'T' + (++n))));
-    const tb = r.titleBlock(p.name || 'Robot program', `State machine diagram  ·  ${p.machines.length} machine${p.machines.length === 1 ? '' : 's'} running side by side  ·  me2110 library v1.2.0`, [r.today(), 'ME2110 State Builder'], W);
+    const tb = r.titleBlock(p.name || 'Robot program', `State machine diagram  ·  ${p.machines.length} machine${p.machines.length === 1 ? '' : 's'} running side by side  ·  me2110 library v1.3.0`, [r.today(), 'ME2110 State Builder'], W);
     let body = tb.svg, y = tb.h;
     if (p.desc) { const ls = r.wrap(p.desc, 9, W); ls.forEach((l, i) => { body += r.text(l, { x: 0, y: y + 9 + i * 11.5, size: 9, fill: r.MUTED }); }); y += ls.length * 11.5 + 6; }
     if (layout === 'side') {
@@ -307,7 +307,7 @@
   const OUT_STYLE = { M1: ['#003057', '#d7e2ee', 'none'], M2: ['#1d6f87', '#d6ecf1', 'diag'], D1: ['#8a6200', '#fbeec4', 'dots'], D2: ['#6b5a22', '#efe8d0', 'cross'], D3: ['#6d2e9e', '#ece0f6', 'horiz'], D4: ['#2e6b45', '#dcefe3', 'vert'] };
   function timelineLayout(tl, W) {
     const r = R(), T = TG(), MATCH = T.MATCH_S;
-    const tb = r.titleBlock(tl.name || 'Robot program', `Timeline  ·  ${tl.blocks.length} block${tl.blocks.length === 1 ? '' : 's'}  ·  40 s match  ·  me2110 library v1.2.0`, [r.today(), 'ME2110 State Builder'], W);
+    const tb = r.titleBlock(tl.name || 'Robot program', `Timeline  ·  ${tl.blocks.length} block${tl.blocks.length === 1 ? '' : 's'}  ·  40 s match  ·  me2110 library v1.3.0`, [r.today(), 'ME2110 State Builder'], W);
     let body = tb.svg, y = tb.h;
     if (tl.desc) { const ls = r.wrap(tl.desc, 9, W); ls.forEach((l, i) => { body += r.text(l, { x: 0, y: y + 9 + i * 11.5, size: 9, fill: r.MUTED }); }); y += ls.length * 11.5 + 6; }
     // number blocks by start time, then row
