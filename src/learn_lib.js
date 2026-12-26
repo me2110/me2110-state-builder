@@ -487,7 +487,8 @@ add({
   how: [
     'Call once in `setup()`. It applies to every `readButton()` and `trackCircuit()` call. It does not affect the [[competitionMode|competition mode]] gate, which has its own fixed 20 ms filter.',
     'With a window set, the library checks every switch once per millisecond in a timer (library v1.3.0). Any change restarts a count. The reported state changes only after the switch has read the same for longer than the window. Because the timer does the checking, the filter works the same however slow `loop()` is.',
-    'A press that is accepted and released between two `readButton()` calls is not lost: the next call returns 1 once. This applies while the sketch is reading that switch regularly (its last read was within 200 ms).',
+    'A press that is accepted and released between two `readButton()` calls is not lost. The next call returns 1, and so does any other read of that switch for one more window. This applies while the sketch is reading that switch regularly (its last read was within 200 ms).',
+    'Read each switch once at the top of `loop()` and store it in a variable. Two reads in one pass that are further apart than the window can still return different values.',
   ],
   watch: [
     'Every change is delayed by the window. A 20 ms window adds 20 ms before the sketch sees a press.',

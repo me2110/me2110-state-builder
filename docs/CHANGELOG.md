@@ -8,6 +8,7 @@ The State Builder moves out of the ME2110 Logic Sandbox into its own app, with a
 - The simulator follows library v1.3.0: switches are filtered once per millisecond while a debounce window is set, a closure that comes and goes between two reads is reported once, and range sensor reads do not hold up `loop()`.
 - **Debounce default is 15 ms**, up from 10, for new timelines and diagrams, to match the window the course uses. A press must last 16 ms or longer to count. Saved work keeps the window it was saved with.
 - **Smoothing takes one reading per measurement.** A smoothed ultrasonic or LIDAR condition adds a reading to its average only when `robot.ultrasonicReady()` or `robot.lidarReady()` reports a new measurement. Reading on every pass would average copies of one reading, and one missed echo would count many times. Generated sketches with a smoothed range sensor need library v1.3.0.
+- A closure that ends between two reads is reported for one debounce window, so a second read of the same switch in one pass of `loop()` does not miss it.
 - Learn pages are updated to match.
 - Learn pages for `watch()` and `telemetry()`: library v1.3.0 sends a watched number at most every 20 ms, with its latest value always following, and sends every change of a bool or enum. An output commanded from an interrupt is reported on the next library call from `loop()`. The `doEncoder()` page says to keep range sensor reads out of interrupt handlers.
 

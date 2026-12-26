@@ -19,6 +19,11 @@ ok(presses(run(counter(5, 45), [pulse(1.03, 10), pulse(1.13, 10), pulse(1.23, 10
 ok(presses(run(counter(5, 30), [pulse(1.007, 3)])) === 0, '3 ms closure is ignored as bounce');
 ok(presses(run(counter(10, 0), [pulse(1.007, 10)])) === 0, '10 ms closure with a 10 ms window is ignored: the window must be shorter than the closure');
 ok(presses(run(counter(5, 0), [pulse(1.0, 300)])) === 1, 'a held switch counts once');
+for (const slow of [30, 100]) { // a switch read in two places in one slow pass: both reads see the closure, once
+  const src = `${H}int a = 0;\nint b = 0;\nint lastA = 0;\nint lastB = 0;\nvoid setup() { robot.debounceInputs(15); robot.telemetry(true); robot.watch("a", a); robot.watch("b", b); }\nvoid loop() {\n  int x = robot.readButton(4);\n  int y = robot.readButton(4);\n  if (x == 1 && lastA == 0) a = a + 1;\n  if (y == 1 && lastB == 0) b = b + 1;\n  lastA = x;\n  lastB = y;\n  delay(${slow});\n}\n`;
+  const g = run(src, [1.003, 1.311, 1.619, 1.927, 2.235, 2.543].map(t => pulse(t, 25))).prog.globals();
+  ok(g.a === 6 && g.b === 6, `six 25 ms closures read twice per pass, loop() every ${slow} ms: first read counted ${g.a}, second ${g.b}`);
+}
 { // the sketch stops reading the switch for a while: a closure in that gap is not reported late
   const src = `${H}int presses = 0;\nint last = 0;\nvoid setup() { robot.debounceInputs(5); robot.telemetry(true); robot.watch("presses", presses); }\nvoid loop() {\n  if (millis() > 3500 && millis() < 4500) { delay(1); return; }\n  int now = robot.readButton(4);\n  if (now == 1 && last == 0) presses = presses + 1;\n  last = now;\n}\n`;
   ok(presses(run(src, [pulse(2.0, 10)])) === 0, 'closure while the sketch was not reading the switch is not reported late');

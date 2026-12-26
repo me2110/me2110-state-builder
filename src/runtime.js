@@ -30,6 +30,7 @@ class Me2110 {
     this.lidarInit = false; this.lidarReady = false;
     // v1.3.0: switches sampled by the 1 kHz tick while a debounce window is set
     this.inStable = new Array(10).fill(0); this.inCount = new Array(10).fill(0); this.inLatch = new Array(10).fill(false);
+    this.hold = new Array(10).fill(false); this.holdFrom = new Array(10).fill(0);
     // v1.3.0: range sensors return the latest finished measurement without waiting
     this.us = { ever: false, lastCall: 0, trig: -1e12, pending: null, last: -1, fresh: false };
     this.lidar = { ever: false, lastCall: 0, initAt: 0, poll: 0, next: 0, last: -1, fresh: false, missAt: 0 };
@@ -51,7 +52,10 @@ class Me2110 {
       this.inLatch[pin] = false;
       const polling = this.everRead[pin] && ((now - this.lastCall[pin]) >>> 0) <= 200;
       this.lastCall[pin] = now; this.everRead[pin] = true;
-      return (stable || (latched && polling)) ? 1 : 0;
+      // it is reported for one window, so a second read in the same pass of loop() does not miss it
+      if (latched && polling && !stable) { this.hold[pin] = true; this.holdFrom[pin] = now; }
+      else if (this.hold[pin] && ((now - this.holdFrom[pin]) >>> 0) >= this.debounceMs) this.hold[pin] = false;
+      return (stable || this.hold[pin]) ? 1 : 0;
     }
     // no timer free: the filter runs inside this call, as in v1.2.0
     if (!this.everRead[pin] || ((now - this.lastCall[pin]) >>> 0) > this.debounceMs) {
@@ -64,7 +68,7 @@ class Me2110 {
   }
   debounceInputs(ms, line) {
     this.debounceMs = Math.min(1000, ms >>> 0); this.rt.config.debounceMs = this.debounceMs;
-    for (let pin = 1; pin <= 9; pin++) { this.inStable[pin] = this.rt.digitalRead(BUTTON_PINS[pin]) ? 0 : 1; this.inCount[pin] = 0; this.inLatch[pin] = false; }
+    for (let pin = 1; pin <= 9; pin++) { this.inStable[pin] = this.rt.digitalRead(BUTTON_PINS[pin]) ? 0 : 1; this.inCount[pin] = 0; this.inLatch[pin] = false; this.hold[pin] = false; }
     if (this.debounceMs) this.startTick('debounceInputs()', line);
   }
   // once per millisecond: a new state is accepted after more than debounceMs samples in a row
