@@ -844,7 +844,7 @@ add({
   steps: ['Write a handler with no arguments: `void encHandler() { robot.doEncoder(); }`', 'In `setup()`, attach it to both channels: `attachInterrupt(digitalPinToInterrupt(2), encHandler, CHANGE);` and the same for pin 3.', 'Read the result anywhere with [[encoderCount|encoderCount()]] and [[encoderDir|encoderDir()]].'],
   watch: [
     'Without the two `attachInterrupt()` lines, the count never changes.',
-    'Keep the handler to that one line. Printing or waiting inside an interrupt handler stalls the Teensy.',
+    'Keep the handler to that one line. Printing, waiting or reading a range sensor inside an interrupt handler stalls the Teensy.',
     'Once the interrupts are attached, `readButton(2)` and `readButton(3)` no longer work as switches.',
   ],
   code: `#include <me2110.h>
@@ -993,7 +993,8 @@ add({
   params: [['enabled', 'bool', '`true` allows streaming. Off by default.']],
   how: [
     'Call once in `setup()`. Nothing is sent until the sandbox asks for it: on the Analysis page, **Hardware** tab, press **Connect Teensy**.',
-    'Data goes out during library calls (`moveMotor`, `readButton`, `trackCircuit`, ...), which every ME2110 sketch makes on each pass through `loop()`. A snapshot goes out every 50 ms, and every change of a watched variable or a commanded output goes out with the time of the call that saw it.',
+    'Data goes out during library calls (`moveMotor`, `readButton`, `trackCircuit`, ...), which every ME2110 sketch makes on each pass through `loop()`. A snapshot goes out every 50 ms, and every change of a commanded output or a watched bool or enum goes out with the time of the call that saw it. A watched number goes out at most every 20 ms.',
+    'Outputs commanded from an interrupt handler switch at once. The next library call from `loop()` reports the change.',
     'The sketch\'s own `Serial.print` text still appears, in the sandbox\'s Serial Monitor tab.',
   ],
   watch: [
@@ -1030,12 +1031,13 @@ add({
   sum: 'Shows a global number, bool or enum in the Logic Sandbox while the robot runs. Up to 16. Library v1.2.0, with [[telemetry|telemetry()]] on.',
   params: [['name', 'text in quotes', 'The label the sandbox shows. Use the variable\'s own name so the sandbox can match it to the sketch.'], ['variable', 'global variable', 'An int, long, float, bool or enum variable. Not a String, array or struct.']],
   how: [
-    'Call in `setup()`, once per variable. The library remembers where the variable lives and sends its value whenever it changes.',
+    'Call in `setup()`, once per variable. The library remembers where the variable lives. It sends every change of a bool or enum. A number that keeps changing is sent at most every 20 ms, and its latest value always follows.',
     'Enums show by member name, such as `FORWARD`, when the sketch is open in the sandbox. Without the sketch, the Hardware tab can name the states: type a name for each value, or paste the enum line.',
     'An enum variable becomes a state row on the timeline of the Logic Sandbox Hardware view, named from the enum in the sketch on the Code page.',
   ],
   watch: [
     'A value that changes and changes back between two library calls is never seen. In practice every state makes a library call.',
+    'Use an enum, not an int, for a state variable. An int state that lasts less than 20 ms can be missing from the record.',
     'The name must match the variable in the sketch for the sandbox to find its enum names. The State Builder writes matching names automatically.',
   ],
   code: `#include <me2110.h>
