@@ -18,7 +18,7 @@ K.bounceDemo = function (box, opt = {}) {
   if (opt.note) box.append(K.h('div', { class: 'lnote', html: K.md(opt.note) }));
   function draw() {
     const g = cv.ctx, span = slow ? 120 : 1200, a0 = N - span; cv.clear();
-    K.band(g, 10, 14, 540, 70, 'RAW CONTACT  (what the pin sees)'); K.band(g, 10, 104, 540, 70, 'readButton()  ' + (win ? `(debounced, ${win} ms)` : '(no debounce)'));
+    K.band(g, 10, 14, 540, 70, 'RAW CONTACT  (voltage at the pin)'); K.band(g, 10, 104, 540, 70, 'readButton()  ' + (win ? `(debounced, ${win} ms)` : '(no debounce)'));
     const sl = a => a.slice(a0);
     K.trace(g, sl(phys.a), { x: 14, y: 32, w: 532, h: 44, min: 0, max: 1, color: C.line2, lw: 1.5, step: true });
     K.trace(g, sl(raw.a), { x: 14, y: 32, w: 532, h: 44, min: 0, max: 1, color: C.navy, lw: 2, step: true });
@@ -47,8 +47,8 @@ K.bounceDemo = function (box, opt = {}) {
 add({
   id: 'robot', group: 'Setup', nav: 'me2110 robot(1)', title: 'me2110 robot(1);', keys: 'constructor object declare include pins',
   sig: 'me2110 robot(1);   // once, above setup()',
-  sum: 'Creates the robot object and sets every driver board pin to the right mode. Every other library call goes through this object, as in `robot.moveMotor(...)`.',
-  demoTitle: 'What happens at power on', demoHint: 'Replays the pin setup in order',
+  sum: 'Creates the robot object and configures the mode of every driver board pin. Every library function is called through this object, as in `robot.moveMotor(...)`.',
+  demoTitle: 'Pin configuration at power-up', demoHint: 'Replays the pin setup in order',
   demo(box) {
     const rows = [
       ['Motor 1', 'EN D33, IN1 D32, IN2 D28', 'OUTPUT'], ['Motor 2', 'EN D29, IN3 D31, IN4 D30', 'OUTPUT'],
@@ -169,12 +169,12 @@ add({
     'The activity LED (D23 for Motor 1, D22 for Motor 2) is solid for forward and blinks for reverse. The blink advances only inside `moveMotor()`, so it blinks only when the call runs on every pass of `loop()`.',
   ],
   watch: [
-    'Low speeds may not overcome friction. A loaded motor can hum and stay still below about 60 to 100. Find the lowest speed that moves the real mechanism.',
-    'With [[competitionMode|competition mode]] on, the motor stops within 20 ms of the track opening and resumes its last command when the track closes. Command it to stop when a run ends, or it restarts at the next match.',
-    'Forward depends on wiring. If forward runs backward, swap the motor leads or use `dir` 2 in code.',
-    'Reversing at full speed while moving stresses gears and draws high current. Stop briefly before reversing.',
+    'Low speed values may not overcome friction. A loaded motor can stall below a value of about 60 to 100. Measure the lowest speed value that moves the completed mechanism.',
+    'With [[competitionMode|competition mode]] on, the motor output turns off about 20 ms after the track opens and resumes its last command when the track closes. Command it to stop when a run ends, or it restarts at the next match.',
+    'The forward direction depends on the wiring. To reverse it, exchange the motor leads or use `dir` 2 in code.',
+    'Reversing a motor at full speed loads the gears and draws high current. Command a stop before reversing.',
   ],
-  trade: ['Speed 0 coasts. The motor stops softly but rolls on a little. For repeatable stops, slow down first, then stop.'],
+  trade: ['A speed value of 0 lets the motor coast to a stop. For a repeatable stopping position, reduce the speed before commanding 0.'],
   code: `#include <me2110.h>
 me2110 robot(1);
 
@@ -269,7 +269,7 @@ void loop() {
 add({
   id: 'competitionMode', group: 'Outputs', nav: 'competitionMode()', title: 'robot.competitionMode(true)', keys: 'gate track safety match start outputs blocked',
   sig: 'void competitionMode(bool enabled)\nbool competitionMode()',
-  sum: 'A safety gate in series with every output. Motors and MOSFETs run only while the track circuit is closed, whatever the sketch commands.',
+  sum: 'Enables the motor and MOSFET outputs only while the track circuit is closed, regardless of the commands in the sketch.',
   demoHint: 'Close the track, then try a short and a long dropout',
   demo(box) {
     let comp = true, track = 0, drop = 0, cmd = 1, t = 0, acc = 0, cand = false, candT = 0, gate = false, ang = 0;
@@ -312,7 +312,7 @@ add({
   returns: '`robot.competitionMode()` with no argument returns `true` when the gate is on.',
   how: [
     'Call `robot.competitionMode(true);` once in `setup()`. From then on, every driven output equals what the sketch commanded AND the track being closed. The library watches the track 1000 times per second on its own, so outputs stop within about 20 ms of the track opening, even if the sketch never calls `moveMotor()` or `digital()` again.',
-    'When the track closes again, every output returns to its last commanded state. A contact dropout causes a short pause, not a dead robot.',
+    'When the track closes again, every output returns to its last commanded state. A contact dropout pauses the outputs and does not end the run.',
     'The gate changes only after the track holds a new state for 20 ms. This filter is fixed and separate from [[debounceInputs|debounceInputs()]].',
     'The gate starts blocked. Outputs commanded in `setup()` wait until the track has been closed for 20 ms. Inputs, timers and sketch logic are never blocked.',
   ],
@@ -380,19 +380,19 @@ add({
   },
   params: [['pin', 'int', '1 to 9. 1 is the track circuit. Any other number returns 0.']],
   returns: '1 when closed, 0 when open. With [[debounceInputs|debouncing]] on, the debounced state.',
-  how: ['Each input idles HIGH through a pull-up resistor. Closing the switch connects the pin to GND and pulls it LOW. The library flips the reading so closed reads as 1.', 'The read takes about a microsecond and does not slow `loop()`.'],
+  how: ['Each input idles HIGH through a pull-up resistor. Closing the switch connects the pin to GND and pulls it LOW. The library inverts the reading, so a closed switch returns 1.', 'The read takes about a microsecond and does not slow `loop()`.'],
   table: { head: ['pin', 'Teensy', 'Notes'], rows: Object.entries(PINS).map(([n, [p, d]]) => [n, p, d]) },
   watch: [
     'Mechanical switches bounce for a few milliseconds as they close, so one press can read as several. See [[debounce|Debouncing]].',
     '`readButton()` reports the level, not the press. `if (robot.readButton(4) == 1) count++;` adds 1 on every pass while the switch is held. See [[edge|Edge detection]].',
-    'A disconnected switch reads 0 because of the pull-up. A broken wire looks like a switch that never closes. See [[timeouts|Timeouts and fail-safes]].',
+    'A disconnected switch reads 0 because of the pull-up. A cut wire gives the same reading as an open switch. See [[timeouts|Timeouts and fail-safes]].',
   ],
   code: `#include <me2110.h>
 me2110 robot(1);
 
 void setup() {
   robot.competitionMode(true);   // outputs run only while the track is closed
-  robot.debounceInputs(10);   // filter contact bounce
+  robot.debounceInputs(15);   // filter contact bounce
 }
 
 void loop() {
@@ -491,7 +491,7 @@ add({
     'Read each switch once at the top of `loop()` and store it in a variable. Two reads in one pass that are further apart than the window can still return different values.',
   ],
   watch: [
-    'Every change is delayed by the window. A 20 ms window adds 20 ms before the sketch sees a press.',
+    'Every change is delayed by the window. A 20 ms window adds 20 ms to the response to a press.',
     'Presses shorter than the window are ignored as bounce. With a window of 15, a press must last 16 ms or longer to count.',
     'A press that happens while the sketch is not reading that switch is not reported later. A switch read only in some states never returns a stale press from earlier in the run.',
     'With the window at 0, `readButton()` returns the pin as it reads at that instant, bounce included.',
@@ -519,7 +519,7 @@ add({
   id: 'readPOT', group: 'Inputs', nav: 'readPOT()', title: 'robot.readPOT()', keys: 'potentiometer knob analog dial a2 analogRead',
   sig: 'int readPOT()',
   sum: 'Reads the potentiometer on A2. Returns 0 to 1023 across the knob travel.',
-  demoHint: 'Turn the knob. Watch the threshold line.',
+  demoHint: 'Turn the knob. Compare the reading with the threshold line.',
   demo(box) {
     let ang = 135, noise = true, val = 512, prevAbove = null, flips = 0;
     const hist = K.hist(240, 512), cv = K.canvas(560, 170);
@@ -555,7 +555,7 @@ add({
   returns: '0 to 1023. 0 V reads 0 and 3.3 V reads 1023.',
   how: ['The pot divides the 3.3 V supply. The Teensy converts that voltage to a 10-bit number.', 'The read takes a few microseconds and does not slow `loop()`.'],
   watch: [
-    'Readings jitter by a few counts with the knob still. A test like `pot > 512` flickers when the knob sits near 512. Set the knob on 512 in the demo to see it. See [[hysteresis|Thresholds and hysteresis]].',
+    'Readings vary by a few counts while the knob is stationary. A comparison such as `pot > 512` changes repeatedly when the reading is near 512. Set the knob to 512 in the model to observe this. See [[hysteresis|Thresholds and hysteresis]].',
     'Use [[map|map()]] to turn the reading into a speed, and [[constrain|constrain()]] to keep the result in range.',
   ],
   code: `#include <me2110.h>
@@ -635,7 +635,7 @@ add({
   id: 'readUltrasonic', group: 'Inputs', nav: 'readUltrasonic()', title: 'robot.readUltrasonic()', keys: 'ultrasonic distance sonar echo cm rcwl -1 range sensor',
   sig: 'int readUltrasonic()',
   sum: 'Measures distance with the ultrasonic sensor. Returns centimeters, or -1 when no echo returns.',
-  demoHint: 'Animation slowed down a great deal',
+  demoHint: 'Animation runs slower than real time',
   demo(box) { return rangeDemo(box, 'us'); },
   returns: 'Distance in cm, about 2 to 400. **-1** when no echo arrives within 30 ms.',
   how: [
@@ -644,9 +644,9 @@ add({
     'The first call, and the first call after a pause of more than 200 ms, waits for a fresh echo: about 6 ms at 100 cm, up to 30 ms when nothing echoes. A sketch that reads the sensor once still gets a current value.',
   ],
   watch: [
-    '-1 is not a distance. `if (d < 20)` treats -1 as very close. Check `d >= 0` first, or use a filter that skips -1. See [[smooth|Smoothing and rejecting -1]].',
+    '-1 is not a distance. `if (d < 20)` is true for -1, the error value. Check `d >= 0` first, or use a filter that skips -1. See [[smooth|Smoothing sensor readings]].',
     'Soft, angled or narrow targets may not echo. Readings jump when the beam edge clips an object.',
-    'Two reads less than 60 ms apart return the same measurement. To average readings or count missed echoes, act once per measurement with [[ultrasonicReady|ultrasonicReady()]]. See [[smooth|Smoothing and rejecting -1]].',
+    'Two reads less than 60 ms apart return the same measurement. To average readings or count missed echoes, act once per measurement with [[ultrasonicReady|ultrasonicReady()]]. See [[smooth|Smoothing sensor readings]].',
   ],
   trade: ['Averaging several readings steadies the value but delays the response to a moving target.'],
   code: `#include <me2110.h>
@@ -676,7 +676,7 @@ add({
   id: 'readLIDAR', group: 'Inputs', nav: 'readLIDAR()', title: 'robot.readLIDAR()', keys: 'lidar tof time of flight vl53l0x distance mm laser i2c range sensor 8190',
   sig: 'int readLIDAR()',
   sum: 'Measures distance with the VL53L0X time-of-flight sensor. Returns millimeters.',
-  demoHint: 'Animation slowed down a great deal',
+  demoHint: 'Animation runs slower than real time',
   demo(box) { return rangeDemo(box, 'lidar'); },
   returns: 'Distance in mm, about 30 to 1000. **8190** when nothing reflects the light back: no target within about 1000 mm, the LIDAR version of no echo. **-1** when the sensor fails to start or a read times out.',
   how: [
@@ -685,7 +685,7 @@ add({
     'A sensor that is missing or stops answering returns -1. The library tries to start it again once per second, so a sensor plugged back in recovers without a power cycle.',
   ],
   watch: [
-    'Two reads less than 33 ms apart return the same measurement. To average readings or count failed ones, act once per measurement with [[ultrasonicReady|lidarReady()]]. See [[smooth|Smoothing and rejecting -1]].',
+    'Two reads less than 33 ms apart return the same measurement. To average readings or count failed ones, act once per measurement with [[ultrasonicReady|lidarReady()]]. See [[smooth|Smoothing sensor readings]].',
     'Treat both -1 and 8190 as "no reading". A test such as `lidar < 150` is false for 8190 but true for -1, so check for -1 first.',
     'Dark or shiny surfaces and bright light shorten the range.',
   ],
@@ -885,7 +885,7 @@ add({
   id: 'encoderCount', group: 'Encoder', nav: 'encoderCount()', title: 'robot.encoderCount()', keys: 'encoder count distance position travel baseline reset zero',
   sig: 'int encoderCount()',
   sum: 'Returns the encoder count since power on. Forward motion counts up and reverse counts down.',
-  demoHint: 'Move a set distance from wherever the cart starts',
+  demoHint: 'Move a set distance from any starting position',
   demo(box) {
     let count = 0, start = null, target = 600, moving = false, ang = 0, pos = 0;
     const cv = K.canvas(560, 120), msg = K.msg();
@@ -1000,7 +1000,7 @@ add({
   ],
   watch: [
     'Close the Arduino IDE Serial Monitor while the sandbox is connected. Only one program can hold the port.',
-    'A sketch stuck in `delay()` or a long `while` loop makes no library calls, so nothing is sent. The sandbox reports this as blocked, which is itself a useful clue.',
+    'A sketch blocked by `delay()` or a long `while` loop makes no library calls, so no data is sent. The sandbox reports the sketch as blocked.',
     'Telemetry reports the value the sketch last read. It never reads a sensor on its own, so it does not change the sketch\'s timing.',
     'Needs Chrome or Edge on a computer. On the competition track there is no USB host, so nothing is ever sent.',
   ],
@@ -1032,7 +1032,7 @@ add({
   sum: 'Shows a global number, bool or enum in the Logic Sandbox while the robot runs. Up to 16. Library v1.2.0, with [[telemetry|telemetry()]] on.',
   params: [['name', 'text in quotes', 'The label the sandbox shows. Use the variable\'s own name so the sandbox can match it to the sketch.'], ['variable', 'global variable', 'An int, long, float, bool or enum variable. Not a String, array or struct.']],
   how: [
-    'Call in `setup()`, once per variable. The library remembers where the variable lives. It sends every change of a bool or enum. A number that keeps changing is sent at most every 20 ms, and its latest value always follows.',
+    'Call in `setup()`, once per variable. The library stores the address of the variable. It sends every change of a bool or enum. A number that keeps changing is sent at most every 20 ms, and its latest value always follows.',
     'Enums show by member name, such as `FORWARD`, when the sketch is open in the sandbox. Without the sketch, the Hardware tab can name the states: type a name for each value, or paste the enum line.',
     'An enum variable becomes a state row on the timeline of the Logic Sandbox Hardware view, named from the enum in the sketch on the Code page.',
   ],
@@ -1048,7 +1048,7 @@ int presses = 0;
 bool armed = false;
 
 void setup() {
-  robot.debounceInputs(10);      // a switch must hold steady 10 ms to count
+  robot.debounceInputs(15);      // a switch must hold steady 15 ms to count
   robot.telemetry(true);
   robot.watch("presses", presses);
   robot.watch("armed", armed);
@@ -1071,7 +1071,7 @@ add({
   id: 'millis', group: 'Arduino basics', nav: 'millis()', title: 'millis()', keys: 'time timer elapsed clock unsigned long non-blocking',
   sig: 'unsigned long millis()',
   sum: 'Returns the milliseconds since power on. Subtracting a stored start time gives elapsed time without stopping the sketch.',
-  demoHint: 'Store a start time, then watch the elapsed time grow',
+  demoHint: 'Store a start time, then observe the elapsed time',
   demo(box) {
     let now = 0, start = null, limit = 2000;
     const cv = K.canvas(560, 120), sN = K.stat('millis()', '0'), sS = K.stat('start', '·'), sE = K.stat('millis() - start', '·'), sC = K.stat('millis() - start >= 2000', '·');
@@ -1096,10 +1096,10 @@ add({
     };
   },
   returns: 'Milliseconds since power on, as an `unsigned long`.',
-  how: ['Store `millis()` when something starts, then test `millis() - start >= duration` on every pass. The sketch keeps running and reading inputs while it waits.'],
+  how: ['Store `millis()` when an event starts, then test `millis() - start >= duration` on every pass. The sketch keeps running and reading inputs while it waits.'],
   watch: [
     'Store times in `unsigned long` variables. An `int` overflows after about 32 seconds.',
-    'Write the test as `millis() - start >= duration`. This form stays correct even when the clock wraps around after 49 days.',
+    'Write the test as `millis() - start >= duration`. This form remains correct when the counter overflows after about 49 days.',
     'Reset `start` each time a new timed step begins, or the timer measures from an older event.',
   ],
   code: `#include <me2110.h>
@@ -1131,8 +1131,8 @@ void loop() {
 add({
   id: 'delay', group: 'Arduino basics', nav: 'delay()', title: 'delay(ms)', keys: 'wait pause blocking sleep',
   sig: 'void delay(unsigned long ms)',
-  sum: 'Stops the sketch for a number of milliseconds. Nothing else runs during the wait, including input reads.',
-  demoHint: 'Tap the switch while loop() is stuck in delay()',
+  sum: 'Stops the sketch for a number of milliseconds. No other statement in `loop()` executes during the delay, including input reads.',
+  demoHint: 'Press the switch while delay() blocks loop()',
   demo(box) {
     let D = 400, t = 0, pressed = false, inPress = false, pressSeen = false, phase = 0, taps = 0, missed = 0;
     const N = 3000, sw = K.hist(N, 0), rd = K.hist(N, null), dl = K.hist(N, 0);
@@ -1163,13 +1163,13 @@ add({
     };
   },
   params: [['ms', 'unsigned long', 'Milliseconds to wait.']],
-  how: ['`delay()` is fine in `setup()` and in tiny test sketches. In a robot sketch it freezes every other job: switches are not read, timers do not advance in other code, and motors keep their last command.'],
+  how: ['`delay()` is acceptable in `setup()` and in single-function test sketches. In a robot sketch it blocks every other task: switches are not read, timers are not checked, and motors keep their last command.'],
   watch: [
     'A switch tap shorter than the delay can be missed completely.',
     'Outputs keep their last command for the whole delay. A motor started before `delay(2000)` runs the full 2 s even if a limit switch closes 100 ms in.',
     'Use [[millis|millis()]] timers and a [[statemachine|state machine]] to wait without stopping the sketch.',
   ],
-  trade: ['Simple to read for a single step, but the sketch can do only one thing at a time.'],
+  trade: ['The code for a single step is short, but the sketch can execute only one task at a time.'],
   code: `#include <me2110.h>
 me2110 robot(1);
 
@@ -1189,14 +1189,14 @@ void loop() {
 `,
   script: [{ ref: 'match', t: 2.3, input: 'B4', action: 'pulse', dur: 300 }],
   scriptNote: 'The input script taps switch 4 for 300 ms, 2.3 s into the match. The sketch misses it, and Findings flags the delay.',
-  builder: { text: 'The Builder has no delay action on purpose. A state waits with an **After** condition while every other machine keeps running.' },
+  builder: { text: 'The Builder has no delay action. A state waits with an **After** condition while every other machine keeps running.' },
   see: ['millis', 'loop', 'timing'],
 });
 
 add({
   id: 'serial', group: 'Arduino basics', nav: 'Serial.print()', title: 'Serial.begin(), print(), println()', keys: 'serial monitor print debug println output text',
   sig: 'Serial.begin(9600);\nSerial.print(value);\nSerial.println(value);',
-  sum: 'Sends text to the Serial Monitor. The main tool for seeing what a sketch is doing.',
+  sum: 'Sends text to the Serial Monitor. Use it to inspect variables and program flow.',
   demoHint: 'Compare how many lines each approach prints',
   demo(box) {
     let mode = 'every', sw = 0, last = 0, timer = 0, lines = 0, rateT = 0, rate = 0, t = 0;
@@ -1219,10 +1219,10 @@ add({
       },
     };
   },
-  how: ['`Serial.begin(9600)` goes in `setup()`. `print()` writes text or a number, and `println()` does the same and ends the line.', 'Printing a label first makes the monitor readable: `Serial.print("pot "); Serial.println(pot);`'],
+  how: ['`Serial.begin(9600)` goes in `setup()`. `print()` writes text or a number, and `println()` does the same and ends the line.', 'Print a label before each value to identify it: `Serial.print("pot "); Serial.println(pot);`'],
   watch: [
     'Printing on every pass sends about a thousand lines per second. The monitor becomes unreadable and each print costs loop time. Print on a change or on a [[millis|millis()]] timer.',
-    'Print inside an interrupt handler stalls the Teensy. See [[doEncoder|doEncoder()]].',
+    'Printing inside an interrupt handler blocks the Teensy. See [[doEncoder|doEncoder()]].',
     'Close the Arduino Serial Monitor before uploading if the upload fails to find the port.',
   ],
   code: `#include <me2110.h>
@@ -1292,7 +1292,7 @@ add({
   sum: 'Rescales a number from one range to another, such as a pot reading of 0 to 1023 into a motor speed of 0 to 255.',
   demo(box) { mapDemo(box, 'map'); },
   returns: 'The rescaled value as a whole number. Fractions are dropped.',
-  watch: ['`map()` does not clamp. A value outside the input range produces a result outside the output range. Follow it with [[constrain|constrain()]] when the result must stay in range.', 'Reversed ranges work: `map(pot, 0, 1023, 255, 0)` turns the knob direction around.'],
+  watch: ['`map()` does not clamp. A value outside the input range produces a result outside the output range. Follow it with [[constrain|constrain()]] when the result must stay in range.', 'Reversed ranges work: `map(pot, 0, 1023, 255, 0)` reverses the direction of the knob.'],
   code: `#include <me2110.h>
 me2110 robot(1);
 
@@ -1316,7 +1316,7 @@ add({
   sum: 'Limits a number to a range. Values below `low` become `low`, and values above `high` become `high`.',
   demo(box) { mapDemo(box, 'constrain'); },
   returns: '`x` limited to the range from `low` to `high`.',
-  watch: ['`moveMotor()` already clamps speed to 0 to 255, but constraining in the sketch keeps variables, printouts and comparisons honest.'],
+  watch: ['`moveMotor()` already clamps speed to 0 to 255, but constraining in the sketch keeps variables, printed values and comparisons within the valid range.'],
   code: `#include <me2110.h>
 me2110 robot(1);
 

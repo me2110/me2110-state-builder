@@ -40,9 +40,9 @@ function codePanel(lines) {
 
 // ------------------------------------------------------------------ Sketch structure
 add({
-  id: 'loop', group: 'Sketch structure', title: 'How loop() runs', keys: 'loop rate speed blocking budget pass frequency reaction',
-  sum: '`loop()` runs from top to bottom, then starts again, as fast as the code inside allows. Every slow call makes the whole sketch slower to react.',
-  demoTitle: 'Loop budget', demoHint: 'Add calls to loop() and watch the pass time',
+  id: 'loop', group: 'Sketch structure', title: 'Loop execution', keys: 'loop rate speed blocking budget pass frequency reaction',
+  sum: '`loop()` runs from top to bottom, then repeats. The execution time of one pass sets how quickly the sketch responds to an input.',
+  demoTitle: 'Loop timing budget', demoHint: 'Add function calls to loop() and compare the pass time',
   demo(box) {
     const items = [
       ['btn', 'readButton() × 4', 0.004, true], ['pot', 'readPOT()', 0.02, true], ['ser', 'Serial.println() every pass', 0.03, false],
@@ -57,7 +57,7 @@ add({
       const parts = [['base', 0.01]].concat(items.filter(i => on[i[0]]).map(i => [i[0], i[2]]));
       const pass = parts.reduce((a, p) => a + p[1], 0);
       const g = cv.ctx; cv.clear(); const span = 200, x0 = 12, w = 536, X = t => x0 + t / span * w;
-      K.band(g, 10, 12, 540, 62, 'FIRST 200 ms AFTER POWER ON');
+      K.band(g, 10, 12, 540, 62, 'FIRST 200 ms AFTER POWER-UP');
       if (pass < 0.5) { g.fillStyle = C.goodbg; g.fillRect(x0, 28, w, 38); K.text(g, `${Math.round(span / pass).toLocaleString()} passes in 200 ms: every input is read many times per millisecond`, 280, 47, { align: 'center', size: 11.5, weight: 600, color: C.good }); }
       else {
         let t = 0, k = 0;
@@ -78,14 +78,14 @@ add({
     draw();
   },
   how: [
-    'A sketch does nothing between passes. Each input is read only when the line that reads it runs, so the time for one pass is the longest a sketch can take to notice a change.',
-    'Most calls finish in microseconds. `delay()` and `while` loops that wait for something hold up the whole sketch. The distance sensors do not: since library v1.3.0 they return the latest finished measurement without waiting.',
+    'Each input is read only when its line of code executes. The time for one pass is therefore the maximum delay before the sketch detects a change.',
+    'Most calls finish in microseconds. `delay()` and `while` loops that wait for an event block the entire sketch. The distance sensor functions do not block. In library v1.3.0 they return the most recent completed measurement.',
     'The sandbox counts at least 1 ms per pass, so a fast sketch shows about 1000 passes per second. Real hardware runs a short loop many times faster.',
   ],
   watch: [
-    'A switch tap shorter than one pass can fall between two reads and be missed. [[debounceInputs|debounceInputs()]] closes that gap: with a window set, a press that came and went between two reads is still reported once.',
-    'A distance sensor has a new measurement about every 60 ms (ultrasonic) or 33 ms (LIDAR). Reading it more often is harmless and returns the same value.',
-    'Printing on every pass floods the Serial Monitor. See [[serial|Serial.print()]].',
+    'A switch tap shorter than one pass can fall between two reads and be missed. [[debounceInputs|debounceInputs()]] prevents this. With a window set, a press that occurs between two reads is still reported once.',
+    'A distance sensor has a new measurement about every 60 ms (ultrasonic) or 33 ms (LIDAR). More frequent reads return the same value.',
+    'Printing on every pass produces more lines than the Serial Monitor can display legibly. See [[serial|Serial.print()]].',
   ],
   code: `#include <me2110.h>
 me2110 robot(1);
@@ -119,8 +119,8 @@ void loop() {
 });
 
 add({
-  id: 'timing', group: 'Sketch structure', title: 'Doing several things at once', keys: 'millis non-blocking multitask timers concurrent delay blink',
-  sum: 'Each job keeps its own start time and checks `millis()` on every pass. No job waits, so every job runs on time and inputs stay responsive.',
+  id: 'timing', group: 'Sketch structure', title: 'Non-blocking timing', keys: 'millis non-blocking multitask timers concurrent delay blink',
+  sum: 'Non-blocking timing runs several tasks in one loop. Each task stores its own start time and checks `millis()` on every pass. No task blocks the others, so every task runs on schedule and inputs are read on every pass.',
   demoHint: 'Switch between the two versions and hold the button',
   demo(box) {
     let mode = 'millis', t = 0, b = 0, l1 = 0, l2 = 0, l3 = 0, t1 = 0, t2 = 0, pc = 0, wait = 0, pressAt = null, lag = null;
@@ -154,8 +154,8 @@ add({
       },
     };
   },
-  how: ['Give every timed job its own `unsigned long` start variable. On each pass, check whether enough time has passed. If it has, do the job and store a new start time. If not, move on.', 'This is the same idea a [[statemachine|state machine]] uses: each state checks its own exit conditions and returns right away.'],
-  watch: ['Every timer needs its own start variable. Sharing one start time between two jobs ties them together again.', 'Check timers with `millis() - start >= interval`, never `millis() == start + interval`. An exact match can be skipped when a pass takes longer than 1 ms.'],
+  how: ['Give every timed task its own `unsigned long` start variable. On each pass, compare the elapsed time with the interval. If the interval has passed, execute the task and store a new start time. Otherwise, continue to the next task.', 'A [[statemachine|state machine]] uses the same method: each state checks its exit conditions and returns immediately.'],
+  watch: ['Every timer needs its own start variable. Two tasks that share one start time cannot run independently.', 'Check timers with `millis() - start >= interval`, never `millis() == start + interval`. An exact match can be skipped when a pass takes longer than 1 ms.'],
   code: `#include <me2110.h>
 me2110 robot(1);
 
@@ -183,7 +183,7 @@ void loop() {
 }
 `,
   script: [{ ref: 'match', t: 1, input: 'B4', action: 'on' }, { ref: 'match', t: 2, input: 'B4', action: 'off' }],
-  builder: { text: 'Every machine in a diagram is an independent job. Each one checks its own arrows on every pass, so two machines never wait for each other. See [[parallel|Machines side by side]].' },
+  builder: { text: 'Every machine in a diagram is an independent task. Each one checks its own transitions on every pass, so two machines never wait for each other. See [[parallel|Parallel state machines]].' },
   see: ['millis', 'delay', 'parallel'],
 });
 
@@ -199,7 +199,7 @@ const SM_ARROWS = [
 ];
 add({
   id: 'statemachine', group: 'State machines', title: 'State machines', keys: 'state machine switch case enum flowchart diagram states transitions',
-  sum: 'A state machine splits a robot task into named steps. One variable holds the current step, and each pass of `loop()` checks only that step\'s ways out.',
+  sum: 'A state machine divides a robot task into named states. One variable stores the current state, and each pass of `loop()` checks only the exit conditions of that state.',
   demoHint: 'Close the track, then press switch 4',
   demo(box) {
     let state = 'IDLE', since = 0, t = 0, track = 0, tChange = 0, sw = 0, ang = 0;
@@ -228,14 +228,14 @@ add({
     };
   },
   how: [
-    'A **state** is one step the robot is doing or waiting in, such as {{DRIVE}} or {{PUSH}}. Name states with verbs or conditions so the diagram reads like a plan.',
-    'A **transition** (arrow) is a way out of a state, with the condition that triggers it. Each pass checks only the arrows leaving the current state.',
-    'Each state has its **outputs**: the motor runs while the machine is in {{DRIVE}}. One-time **entry actions** run once, as the state begins: record the start time, add to a count, print a message. The state then waits for one of its arrows to fire.',
-    'Nothing in a state machine waits with `delay()` or `while`. Each pass is quick, so other machines and inputs keep working. See [[parallel|Machines side by side]].',
+    'A **state** is one step of the task, such as {{DRIVE}} or {{PUSH}}. Name states with verbs or conditions so the diagram describes the task.',
+    'A **transition** (arrow) is a change from one state to another, with the condition that triggers it. Each pass checks only the arrows leaving the current state.',
+    'Each state has its **outputs**: the motor runs while the machine is in {{DRIVE}}. One-time **entry actions** run once, as the state begins: record the start time, add to a count, print a message. The state then remains active until one of its transition conditions is true.',
+    'Nothing in a state machine waits with `delay()` or `while`. Each pass is short, so other machines continue to run and inputs are read on every pass. See [[parallel|Parallel state machines]].',
   ],
-  steps: ['List the steps the robot goes through, in order. Each step becomes a state.', 'For each state, write what the outputs do and what ends the state.', 'Draw an arrow for every way a state can end, including timeouts and faults.', 'Check every waiting state for a way out if the expected event never happens. See [[timeouts|Timeouts and fail-safes]].'],
-  watch: ['Record the state start time on entry, not on every pass. A timer reset on every pass never runs out.', 'When several arrows leave one state, the first one checked wins. Put the most important arrow first.'],
-  trade: ['More lines than a straight sequence of commands with `delay()`, but each state stays short, and adding a step or a fault path does not disturb the others.'],
+  steps: ['List the steps the robot goes through, in order. Each step becomes a state.', 'For each state, write what the outputs do and what ends the state.', 'Draw an arrow for every exit condition, including timeouts and faults.', 'Verify that every waiting state has an exit if the expected event does not occur. See [[timeouts|Timeouts and fail-safes]].'],
+  watch: ['Record the state start time on entry, not on every pass. A timer that is reset on every pass never expires.', 'When several arrows leave one state, the first true condition checked takes priority. Check the highest-priority condition first.'],
+  trade: ['More lines than a straight sequence of commands with `delay()`, but each state stays short, and a new state or fault transition does not change the others.'],
   code: `#include <me2110.h>
 me2110 robot(1);
 
@@ -257,7 +257,7 @@ void enter(State next) {
 void setup() {
   robot.competitionMode(true);   // outputs run only while the track is closed
   Serial.begin(9600);
-  robot.debounceInputs(10);
+  robot.debounceInputs(15);
 }
 
 void loop() {
@@ -308,8 +308,8 @@ void loop() {
 });
 
 add({
-  id: 'parallel', group: 'State machines', title: 'Machines side by side', keys: 'parallel concurrent multiple machines while blocking two machines',
-  sum: 'Separate jobs get separate state machines. `loop()` runs one pass of each machine in turn, so a machine that is waiting never holds up the others.',
+  id: 'parallel', group: 'State machines', title: 'Parallel state machines', keys: 'parallel concurrent multiple machines while blocking two machines',
+  sum: 'Independent tasks use separate state machines. `loop()` runs one pass of each machine in turn, so a waiting machine does not block the others.',
   demoHint: 'Compare two machines with a while() wait',
   demo(box) {
     let mode = 'sm', t = 0, sw = 0, d = 'WAIT', dS = 0, bl = 'OFF', bS = 0, pc = 'wait', wt = 0;
@@ -338,12 +338,12 @@ add({
         drawSM(g, BN, [{ from: 'OFF', to: 'ON', bend: .25 }, { from: 'ON', to: 'OFF', bend: .25 }], bl, null);
         K.led(g, 470, 146, 12, bl === 'ON', C.buzz); K.text(g, 'DO2', 490, 146, { size: 11, color: C.text3 });
         g.strokeStyle = C.line; g.beginPath(); g.moveTo(10, 96); g.lineTo(550, 96); g.stroke();
-        msg.set(mode === 'sm' ? 'Both machines advance on every pass. BLINK keeps its 300 ms rhythm whatever DRIVE is doing.' : (blinkRan ? 'The blink code runs once per cycle, between the waits.' : `BLINK is frozen. \`loop()\` is stuck inside ${pc === 'wait' ? 'the while() waiting for switch 4' : 'a delay()'} and never reaches the blink code.`), mode === 'sm' ? 'good' : 'bad');
+        msg.set(mode === 'sm' ? 'Both machines advance on every pass. BLINK keeps its 300 ms rhythm whatever DRIVE is doing.' : (blinkRan ? 'The blink code runs once per cycle, between the waits.' : `BLINK is blocked. \`loop()\` is waiting inside ${pc === 'wait' ? 'the while() waiting for switch 4' : 'a delay()'} and never reaches the blink code.`), mode === 'sm' ? 'good' : 'bad');
       },
     };
   },
-  how: ['Give each mechanism or job its own machine: one for driving, one for an arm, one for a status light. `loop()` calls each machine\'s run function once per pass.', 'Machines coordinate by checking each other\'s state. "ARM waits until DRIVE is in {{STOP}}" is a condition like any other.'],
-  watch: ['Never let a machine wait with `while` or `delay()`. One blocked machine blocks every machine.', 'Give each output exactly one machine that controls it. Two machines driving the same motor fight each other.'],
+  how: ['Give each mechanism its own machine: one for driving, one for an arm, one for a status light. `loop()` calls each machine\'s run function once per pass.', 'Machines coordinate by checking each other\'s state. "ARM waits until DRIVE is in {{STOP}}" is a standard transition condition.'],
+  watch: ['Do not wait inside a machine with `while` or `delay()`. One blocked machine blocks every machine.', 'Give each output exactly one machine that controls it. Two machines that command the same motor overwrite each other on every pass.'],
   code: `#include <me2110.h>
 me2110 robot(1);
 
@@ -405,14 +405,14 @@ void loop() {
 
 // ------------------------------------------------------------------ Inputs
 add({
-  id: 'edge', group: 'Reading inputs', title: 'Edge detection: counting presses', keys: 'rising edge falling edge leading edge press count once level trigger',
+  id: 'edge', group: 'Reading inputs', title: 'Rising and falling edges', keys: 'rising edge falling edge leading edge press count once level trigger',
   sum: 'A switch reads 1 for as long as it is held. To act once per press, watch for the moment the reading changes from 0 to 1: the rising edge.',
-  demoHint: 'Hold the switch and compare the two counters',
+  demoHint: 'Hold the switch and compare the level count with the edge count',
   demo(box) {
     let sw = 0, last = 0, level = 0, edges = 0, presses = 0, deb = true, t = 0, acc = 0, physPrev = 0;
-    const contact = K.contact(3, 8), db = K.debouncer(10), N = 1500, hr = K.hist(N, 0), he = K.hist(N, 0);
+    const contact = K.contact(3, 8), db = K.debouncer(15), N = 1500, hr = K.hist(N, 0), he = K.hist(N, 0);
     const cv = K.canvas(560, 130), sP = K.stat('Actual presses', '0'), sL = K.stat('Level count', '0'), sE = K.stat('Edge count', '0');
-    const dT = K.toggle({ label: 'Debounce 10 ms', value: true, on: v => { deb = v; } });
+    const dT = K.toggle({ label: 'Debounce 15 ms', value: true, on: v => { deb = v; } });
     box.append(cv.el, K.row(K.hold('Hold switch 4', () => { sw = 1; }, () => { sw = 0; }), dT.el, K.btn('Reset', () => { level = edges = presses = 0; })), h('div', { class: 'lsplit2' },
       h('div', { class: 'lmini', html: K.md('**Level:** `if (readButton(4) == 1) count++;`') + '<br>' + K.md('Adds 1 on every pass while held.') }),
       h('div', { class: 'lmini', html: K.md('**Edge:** `if (b == 1 && lastB == 0) count++;`') + '<br>' + K.md('Adds 1 only when open changes to closed.') })), K.stats(sP, sL, sE));
@@ -435,7 +435,7 @@ add({
     };
   },
   how: ['Store last pass\'s reading in a variable. A rising edge is "closed now, open last pass". A falling edge is "open now, closed last pass", which marks a release.', 'Update the stored reading at the end of every pass, whether or not an edge happened.'],
-  watch: ['Without debouncing, one press bounces into several edges. Turn off the debounce in the demo to see the edge count jump. See [[debounce|Debouncing]].', 'The stored reading must survive between passes. Declare it above `setup()`, not inside `loop()`.'],
+  watch: ['Without debouncing, one press produces several edges. Turn off debouncing in the model to compare the edge count. See [[debounce|Debouncing]].', 'The stored reading must persist between passes. Declare it above `setup()`, not inside `loop()`.'],
   code: `#include <me2110.h>
 me2110 robot(1);
 
@@ -445,7 +445,7 @@ int presses = 0;
 void setup() {
   robot.competitionMode(true);   // outputs run only while the track is closed
   Serial.begin(9600);
-  robot.debounceInputs(10);
+  robot.debounceInputs(15);
 }
 
 void loop() {
@@ -480,11 +480,11 @@ add({
   sum: 'Switch contacts bounce open and closed for a few milliseconds when they move. Debouncing waits for the reading to settle before accepting a change.',
   demoHint: 'Hold the switch with debouncing off, then on',
   demo(box) { return K.bounceDemo(box, { window: 0, note: 'Set the window to 0 and press a few times: the raw count climbs by several per press. Then set 10 to 20 ms.' }); },
-  how: ['Three ways to debounce, all based on the same idea of waiting for a steady reading:'],
+  how: ['Three debouncing methods wait for a constant reading or ignore the bounce period:'],
   steps: [
     '**Library:** `robot.debounceInputs(15);` in `setup()` filters every switch inside [[debounceInputs|readButton()]].',
     '**Held for:** require the reading to stay the same for a time before acting. Good for the track and for limit switches. The sketch below does this by hand.',
-    '**Lockout:** after accepting a press, ignore the switch for a short time. Simple, but releases still bounce.',
+    '**Lockout:** after accepting a press, ignore the switch for a short time. This method is short to code, but release bounce is not filtered.',
   ],
   watch: ['Debouncing delays every change by the window. Keep windows short, 10 to 20 ms, for switches the robot must react to quickly.', 'Long held-for times (100 ms or more) also reject brief dropouts, which suits the track circuit.'],
   trade: ['Longer windows reject more bounce and noise but add delay and ignore short taps.'],
@@ -520,7 +520,7 @@ void loop() {
 }
 `,
   script: [{ ref: 'match', t: 1, input: 'B4', action: 'pulse', dur: 300 }, { ref: 'match', t: 2, input: 'B4', action: 'pulse', dur: 300 }],
-  scriptNote: 'Contact bounce is on by default in the sandbox, so this sketch sees real bounce.',
+  scriptNote: 'Contact bounce is on by default in the sandbox, so this sketch reads contact bounce.',
   builder: {
     text: 'Two tools: the **Debounce switches** setting filters every switch, and the **for** time on a Switch or Track condition requires the input to hold. The pattern below counts presses that hold for 20 ms with the global debounce turned off.',
     make: G => G.example('Pattern: held-for debounce', 'Counts switch 4 presses that stay closed for 20 ms. The global debounce setting is off, so the held-for time does the filtering.', {
@@ -537,9 +537,9 @@ void loop() {
 });
 
 add({
-  id: 'smooth', group: 'Reading inputs', title: 'Smoothing and rejecting -1', keys: 'average moving average filter noise -1 failed read reject dropout smoothing median',
-  sum: 'Sensor readings jitter, and distance sensors return -1 when a read fails. A moving average of the last few good readings gives a steadier value.',
-  demoHint: 'Turn up the dropouts, then turn off "skip -1"',
+  id: 'smooth', group: 'Reading inputs', title: 'Smoothing sensor readings', keys: 'average moving average filter noise -1 failed read reject dropout smoothing median',
+  sum: 'Sensor readings contain noise, and distance sensors return -1 when a measurement fails. A moving average of the most recent valid readings reduces the noise.',
+  demoHint: 'Increase the failed reads, then turn off "Skip -1 readings"',
   demo(box) {
     let target = 60, noise = 2, drop = 8, n = 5, skip = true, acc = 0, cur = 60, fails = 0;
     const N = 170, raw = K.hist(N, null), avg = K.hist(N, null), tru = K.hist(N, null), buf = [];
@@ -576,12 +576,12 @@ add({
     };
   },
   how: [
-    'A moving average keeps the last few readings in an array and returns their mean. Each new reading replaces the oldest.',
-    'A failed read (-1) is not a distance. Averaging it in drags the result toward zero, which looks like an object suddenly very close. Skip -1 readings instead of storing them.',
-    'If every recent read fails, there is no distance to report. Return -1 so the rest of the sketch can treat it as "no reading".',
+    'A moving average stores the most recent readings in an array and returns their mean. Each new reading replaces the oldest.',
+    'A failed read (-1) is not a distance. Including it in the average lowers the result, which falsely indicates a closer object. Discard -1 readings instead of storing them.',
+    'If every recent measurement fails, no valid distance exists. Return -1 so the rest of the sketch can identify the missing reading.',
   ],
-  watch: ['Averaging delays the response. With 5 readings, a step change takes about 5 readings to show fully. At one reading every 60 ms, that is 300 ms.', 'Take one reading per measurement. The ultrasonic sensor has a new measurement about every 60 ms and the LIDAR about every 33 ms. Reads closer together return the same value, and an average of copies smooths nothing. [[ultrasonicReady|ultrasonicReady() and lidarReady()]] are true once for each new one.', 'Check for -1 before any comparison, with or without smoothing: `if (d >= 0 && d < 20)`.'],
-  trade: ['More readings: steadier, slower. Fewer readings: faster, noisier.', 'A median of 3 or 5 readings rejects single wild readings better than an average and keeps sharp steps, at the cost of a sort.'],
+  watch: ['Averaging delays the response. With 5 readings, a step change takes about 5 readings to show fully. At one reading every 60 ms, that is 300 ms.', 'Take one reading per measurement. The ultrasonic sensor has a new measurement about every 60 ms and the LIDAR about every 33 ms. Reads closer together return the same value, and an average of identical values does not reduce noise. [[ultrasonicReady|ultrasonicReady() and lidarReady()]] are true once for each new one.', 'Check for -1 before any comparison, with or without smoothing: `if (d >= 0 && d < 20)`.'],
+  trade: ['More readings reduce noise and increase delay. Fewer readings reduce delay and pass more noise.', 'A median of 3 or 5 readings rejects a single outlier better than an average and preserves step changes, but requires sorting the readings.'],
   code: `#include <me2110.h>
 me2110 robot(1);
 
@@ -641,8 +641,8 @@ void loop() {
 
 add({
   id: 'hysteresis', group: 'Reading inputs', title: 'Thresholds and hysteresis', keys: 'threshold hysteresis chatter flicker two thresholds deadband schmitt',
-  sum: 'A noisy reading near a single threshold crosses it back and forth, so the output flickers. Two thresholds, one to switch on and one to switch off, hold the output steady.',
-  demoHint: 'Park the object near 20 cm and compare the three methods',
+  sum: 'A noisy reading near a single threshold crosses it repeatedly, so the output switches on and off. Hysteresis uses two thresholds, one to switch on and one to switch off, and keeps the output constant between them.',
+  demoHint: 'Set the object distance near 20 cm and compare the three methods',
   demo(box) {
     let base = 20, mode = 'one', out = 0, flips = 0, acc = 0, t = 0, since = 0, cand = 0;
     const N = 200, sig = K.hist(N, null), o = K.hist(N, null);
@@ -673,9 +673,9 @@ add({
       },
     };
   },
-  how: ['**Two thresholds** (hysteresis): switch on below the low threshold and off above the high one. Between them, keep the previous output. The gap must be wider than the noise.', '**Held for**: accept a change only after the reading stays past the threshold for a time. Simple to add, at the cost of a delay.'],
-  watch: ['A single threshold works when the reading moves through it quickly. It fails when the reading lingers near it, which is common at a target distance or a set knob position.'],
-  trade: ['A wider gap is steadier but less precise about where the switch happens.'],
+  how: ['**Two thresholds** (hysteresis): switch on below the low threshold and off above the high one. Between them, keep the previous output. The hysteresis band between them must be wider than the noise.', '**Held for**: accept a change only after the reading stays past the threshold for a time. This method adds a delay equal to the hold time.'],
+  watch: ['A single threshold is sufficient when the reading crosses it once. It is not sufficient when the reading remains near it, which is common at a target distance or a fixed knob position.'],
+  trade: ['A wider hysteresis band rejects more noise but reduces the precision of the switching point.'],
   code: `#include <me2110.h>
 me2110 robot(1);
 
@@ -696,7 +696,7 @@ void loop() {
   script: [{ ref: 'match', t: 1, input: 'US', action: 'ramp', value: 10, dur: 4000 }, { ref: 'match', t: 6, input: 'US', action: 'ramp', value: 40, dur: 4000 }],
   scriptNote: 'The input script moves a target in to 10 cm and back out to 40 cm. DO1 switches once each way.',
   builder: {
-    text: 'Two states give hysteresis for free: {{FAR}} moves to {{NEAR}} when the distance drops below 18, and {{NEAR}} moves back only when it rises above 22.',
+    text: 'Two states provide hysteresis: {{FAR}} moves to {{NEAR}} when the distance drops below 18, and {{NEAR}} moves back only when it rises above 22.',
     make: G => G.example('Pattern: two thresholds', 'DO1 turns on in NEAR. FAR moves to NEAR below 18 cm, and NEAR returns to FAR only above 22 cm, so noise near 20 cm does not flicker the output.', {
             machines: [{ name: 'Range', states: [['Far', 40, 40], ['Near', 280, 40, [{ k: 'dout', o: 'D1' }]]], trans: [['Far', 'Near', [{ k: 'sensor', s: 'us', op: '<', val: 18 }]], ['Near', 'Far', [{ k: 'sensor', s: 'us', op: '>', val: 22 }]]] }],
       script: [{ ref: 'match', t: 1, input: 'US', action: 'ramp', value: 10, dur: 4000 }, { ref: 'match', t: 6, input: 'US', action: 'ramp', value: 40, dur: 4000 }],
@@ -713,8 +713,8 @@ const TO_N = [
 ];
 add({
   id: 'timeouts', group: 'Reliability', title: 'Timeouts and fail-safes', keys: 'timeout fail safe fault stuck broken switch any state abort recover',
-  sum: 'Every state that waits for an event needs a way out if the event never comes. A timeout arrow turns a stuck robot into a known fault.',
-  demoHint: 'Break the switch, then add the timeout',
+  sum: 'Every state that waits for an event requires a second exit condition if the event does not occur. A timeout transition moves the robot to a defined fault state.',
+  demoHint: 'Simulate a failed switch, then add the timeout',
   demo(box) {
     let state = 'IDLE', since = 0, t = 0, track = 0, tChange = 0, sw = 0, broken = false, tout = false, ang = 0;
     const cv = K.canvas(560, 190), msg = K.msg();
@@ -738,8 +738,8 @@ add({
         const g = cv.ctx; cv.clear(); drawSM(g, TO_N.filter(n => tout || n.id !== 'FAULT'), arrows, state, t - since);
         K.wheel(g, 536, 76, 18, ang, state === 'RAISE' ? C.navy : C.text3); K.text(g, 'Motor 2', 536, 106, { align: 'center', size: 10.5, color: C.text3 });
         const tin = t - since;
-        if (state === 'RAISE' && tin > 3500 && !tout) msg.set(`Stuck in {{RAISE}} for ${(tin / 1000).toFixed(0)} s. Motor 2 keeps driving against the end of travel, and nothing in the sketch will ever change that.`, 'bad');
-        else if (state === 'FAULT') msg.set('The timeout fired. Motor 2 is off, the fault is printed, and the run ends in a known state.', 'warn');
+        if (state === 'RAISE' && tin > 3500 && !tout) msg.set(`Stuck in {{RAISE}} for ${(tin / 1000).toFixed(0)} s. Motor 2 continues to drive against the end of travel, and the sketch has no exit condition.`, 'bad');
+        else if (state === 'FAULT') msg.set('The timeout expired. Motor 2 is off, the fault is printed, and the run ends in a defined state.', 'warn');
         else if (state === 'RAISE') msg.set('Raising until switch 4 closes' + (tout ? ', or until 3 s pass.' : '.'));
         else if (state === 'HOLD') msg.set('Switch 4 closed: raised.', 'good');
         else msg.set('Close the track to start. Opening it for 1 s returns to IDLE from any state.');
@@ -747,11 +747,11 @@ add({
     };
   },
   how: [
-    'For each waiting state, ask: what if the event never happens? A switch can break, a sensor can be unplugged, and a mechanism can jam.',
-    'Add a second arrow with a time limit a little longer than the action normally takes. Send it to a {{FAULT}} state that stops the outputs, or to the next step if the action is not critical.',
-    'An **ANY_STATE** arrow applies in every state. Use it for conditions that must always win, such as the end of a match.',
+    'Identify the failure modes of each waiting state. A switch can fail, a sensor can be disconnected, and a mechanism can jam.',
+    'Add a second arrow with a time limit longer than the measured duration of the action. Send it to a {{FAULT}} state that stops the outputs, or to the next step if the action is not critical.',
+    'An **ANY_STATE** arrow applies in every state. Use it for conditions with the highest priority, such as the end of a match.',
   ],
-  watch: ['Put the normal arrow first and the timeout second, so a switch that closes just as time runs out counts as success.', 'Measure how long the action really takes before choosing the limit. Too short and it fires on a slow but healthy run.'],
+  watch: ['Put the normal arrow first and the timeout second, so a switch that closes on the same pass as the timeout is treated as success.', 'Measure the duration of the action before setting the limit. A limit that is too short ends a normal run.'],
   code: `#include <me2110.h>
 me2110 robot(1);
 
@@ -769,7 +769,7 @@ void enter(State next) {
 void setup() {
   robot.competitionMode(true);   // outputs run only while the track is closed
   Serial.begin(9600);
-  robot.debounceInputs(10);
+  robot.debounceInputs(15);
 }
 
 void loop() {

@@ -86,18 +86,18 @@
     {
       title: 'Welcome to State Builder mode',
       anim: 'loop',
-      body: `<p>This tour takes about 10 minutes. It builds a tiny robot program from scratch as a state machine, runs it in a simulated match, breaks it on purpose, and fixes it.</p>
-        <p>Every robot program does the same three things, over and over:</p>
-        <ol class="tsteps"><li><b>Read the inputs</b>: switches and sensors.</li><li><b>Decide</b> what to do next.</li><li><b>Set the outputs</b>: motors and other powered devices.</li></ol>
-        <p>The State Builder runs that loop on a virtual ME2110 driver board, so the logic can be tested before anything is wired.</p>`,
+      body: `<p>This tour takes about 10 minutes. It builds a short robot program as a state machine, runs it in a simulated match, adds a deliberate error, and corrects it.</p>
+        <p>Every robot program repeats the same three steps:</p>
+        <ol class="tsteps"><li><b>Read the inputs</b>: switches and sensors.</li><li><b>Decide</b> on an action.</li><li><b>Set the outputs</b>: motors and other powered devices.</li></ol>
+        <p>The State Builder runs that loop on a virtual ME2110 driver board, so the logic can be tested before any component is wired.</p>`,
       enter() { H.setPage('builder'); },
     },
     {
       title: 'Inputs and outputs',
       dock: 'auto',
       body: `<p>This is the virtual <b>driver board</b>. It matches the real one.</p>
-        <ul><li><b>Inputs</b> tell the program what is happening: switches 2 to 9 (limit switches, bumpers, buttons), the ultrasonic and LIDAR distance sensors, the potentiometer and the encoder.</li>
-        <li><b>Outputs</b> do the work: Motor 1 and Motor 2, and four MOSFET outputs for solenoids, pumps or lights.</li></ul>
+        <ul><li><b>Inputs</b> report conditions and measurements to the program: switches 2 to 9 (limit switches, bumpers, buttons), the ultrasonic and LIDAR distance sensors, the potentiometer and the encoder.</li>
+        <li><b>Outputs</b> produce motion or force: Motor 1 and Motor 2, and four MOSFET outputs for solenoids, pumps or lights.</li></ul>
         <p>The checkboxes and sliders beside each connector set what the inputs read before a run starts.</p>`,
       learn: [['robot', 'The me2110 robot object']],
       enter() { H.board('show'); },
@@ -109,7 +109,7 @@
       anim: 'tracklive',
       body: `<p>On the competition track, two contacts under the robot close a circuit when the match starts and open it when the match ends. The program reads this as the <b>track circuit</b> input.</p>
         <p>With <b>competition mode</b> on, the library blocks every output while the track is open. A robot can be powered on the track during setup without moving until the match begins.</p>
-        <p>The board is simulating for this step, so the track switch works the way the real track does. The trace shows what the program reads.</p>`,
+        <p>The board is simulating for this step, so the track switch operates the same way as the competition track. The trace shows what the program reads.</p>`,
       task: 'Click the <b>Track</b> switch on the board to close the track, then click it again to open it.',
       learn: [['competitionMode', 'competitionMode()'], ['trackCircuit', 'trackCircuit()']],
       enter() { buildTour(); H.setPage('builder'); H.board('show'); H.live(true); ctx.tClosed = false; ctx.tOpened = false; },
@@ -121,9 +121,9 @@
       point: () => [{ el: $('#trackchip'), dir: 'down' }],
     },
     {
-      title: 'States: one thing at a time',
+      title: 'Robot states',
       anim: 'states',
-      body: `<p>The <b>State Builder</b> page describes the robot's logic as a <b>state machine</b>. A <b>state</b> is what the robot is doing right now, such as waiting or driving. Each state lists the outputs that are on while the machine is in it.</p>
+      body: `<p>The <b>State Builder</b> page describes the robot's logic as a <b>state machine</b>. A <b>state</b> is one step of the task, such as waiting or driving. Each state lists the outputs that are on while the machine is in it.</p>
         <p>A fresh diagram is open for the tour: one machine named <b>DRIVE</b> with one state, <b>WAIT</b>. The black dot marks the state the machine starts in. Any diagram that was open before is saved, and <b>Restore previous diagram</b> in the ⋯ menu brings it back.</p>`,
       learn: [['statemachine', 'State machines']],
       enter() {
@@ -147,7 +147,7 @@
       body: `<p>Clicking a state opens its editor. In the editor:</p>
         <ol class="tsteps"><li>Name the state <b>FORWARD</b>.</li><li>Under <b>In this state</b>, click <b>+ Motor</b>. It starts as Motor 1, forward, speed 200.</li></ol>
         <p>Speed runs from 0 (stopped) to 255 (full power). Clicking the state on the diagram reopens its editor.</p>
-        <p>The yellow <b>Check</b> line above the diagram says no arrow leads to FORWARD yet. The next step fixes that.</p>`,
+        <p>The yellow <b>Check</b> line above the diagram says no arrow leads to FORWARD yet. The next step adds that arrow.</p>`,
       task: 'Name the new state <b>FORWARD</b> and give it Motor 1 forward.',
       learn: [['moveMotor', 'moveMotor()']],
       auto: true,
@@ -163,12 +163,12 @@
       target: () => (document.querySelector('#bpop.show') || stateEl(fwdState())),
     },
     {
-      title: 'Arrows decide when to move on',
+      title: 'Transitions between states',
       anim: 'passes',
-      body: `<p>An <b>arrow</b> moves the machine to another state when its condition is true. The program checks every arrow out of the current state on every pass through <code>loop()</code>, about a thousand times a second.</p>
+      body: `<p>An <b>arrow</b> is drawn from one state to another. It represents a <b>transition</b>, the change of state that occurs when its condition is true. The program checks every arrow out of the current state on every pass through <code>loop()</code>, about a thousand times a second.</p>
         <p>Draw an arrow from <b>WAIT</b> to <b>FORWARD</b>: drag from the <b>+</b> on the right edge of WAIT onto FORWARD. (Or click WAIT and pick FORWARD under <b>+ Arrow to…</b>.) In the arrow editor, click <b>+ Track</b>: it starts as <b>track closed</b>. The robot then waits until the match starts.</p>`,
       task: 'Arrow from WAIT to FORWARD when the track is closed.',
-      learn: [['loop', 'How loop() runs']],
+      learn: [['loop', 'Loop execution']],
       done: () => { const m = mach(), w = m && m.states.find(s => s.id === m.init), t = arrow(w, fwdState()); return !!t && t.conds.some(c => c.k === 'track' && c.is === 'closed'); },
       doIt() { const m = mach(), w = m.states.find(s => s.id === m.init), f = fwdState(); H.SB.mutate(() => { m.trans = m.trans.filter(t => !(t.from === w.id && t.to === f.id)); m.trans.push(H.SG.newTrans(w.id, f.id, [{ k: 'track', is: 'closed', ms: 100 }])); }); H.SB.select('p'); },
       enter() { H.SB.select('p'); },
@@ -183,12 +183,12 @@
     {
       title: 'Close the track',
       anim: 'statelive',
-      body: `<p>Time to see the program work. The board is simulating again: the program runs nonstop, as on a real Teensy, and the diagram marks the state the machine is in right now.</p>
-        <p>Close the track with the button below. The arrow's condition turns true, the machine moves to <b>FORWARD</b>, and Motor 1 turns on.</p>
+      body: `<p>The board is simulating again. The program runs continuously, as on a Teensy, and the diagram marks the current state of the machine.</p>
+        <p>Close the track with the button below. The condition becomes true, the machine moves to <b>FORWARD</b>, and Motor 1 turns on.</p>
         <p>Then open the track. Motor 1 stops, because competition mode blocks outputs, but the machine stays in FORWARD: no arrow leads back.</p>`,
       task: () => (popOpen() ? 'Close the editor with its <b>×</b> to see the whole diagram.' : 'Press <b>Close track circuit</b> and watch the diagram.'),
       trackBtn: true,
-      learn: [['loop', 'How loop() runs']],
+      learn: [['loop', 'Loop execution']],
       enter() { H.setPage('builder'); H.board('hide'); H.live(true); ctx.reachedF = false; },
       leave() { H.live(false); },
       watch() { if (H.liveTrack() === null) H.live(true); const f = fwdState(), m = mach(); if (!popOpen() && f && m && H.liveActive(m.id) === f.id) ctx.reachedF = true; },
@@ -198,10 +198,10 @@
       point: () => (popOpen() ? [{ el: $('#bpopclose'), dir: 'left' }] : []),
     },
     {
-      title: 'Now break it on purpose',
-      body: `<p>A robot that never stops is not much use. Back on the State Builder page:</p>
+      title: 'Adding a deliberate error',
+      body: `<p>The program has no condition that stops the motor. Back on the State Builder page:</p>
         <ol class="tsteps"><li>Add a third state named <b>STOP</b>. Leave it with no actions, so Motor 1 is stopped.</li><li>Draw an arrow from <b>FORWARD</b> to <b>STOP</b>.</li><li>Draw an arrow from <b>STOP</b> back to <b>FORWARD</b>.</li></ol>
-        <p>Leave both new arrows with <b>no conditions</b>. This is the mistake.</p>`,
+        <p>Leave both new arrows with <b>no conditions</b>. This is the deliberate error.</p>`,
       task: 'STOP state with arrows both ways and no conditions.',
       done: () => { const f = fwdState(), s = stopState(), a = arrow(f, s), b = arrow(s, f); return !!a && !!b && !a.conds.length && !b.conds.length; },
       doIt() {
@@ -226,24 +226,24 @@
       },
     },
     {
-      title: 'The State Builder flags it',
+      title: 'Error detection in the diagram',
       anim: 'flip',
       body: `<p>The red <b>Fix</b> lines above the diagram are <b>problems</b>. The State Builder checks the diagram while it is being drawn, and a diagram with a problem does not run until it is fixed.</p>
-        <p>Why? An arrow with no condition is always true. The program checks arrows about a thousand times a second, so the machine would jump FORWARD, STOP, FORWARD, STOP on every single pass. The motor would never really run or really stop.</p>
-        <p>The same mistake in hand-written code compiles without complaint and only shows up as a twitching robot.</p>`,
+        <p>An arrow with no condition is always true. The program checks arrows about a thousand times a second, so the machine would jump FORWARD, STOP, FORWARD, STOP on every pass. The motor would neither run at speed nor stop.</p>
+        <p>The same mistake in hand-written code compiles without complaint and appears only as a motor output that switches on and off on every pass.</p>`,
       enter() { H.setPage('builder'); H.SB.select('p'); },
       target: () => $('#bprobs:not(:empty)') || laneEl(),
     },
     {
-      title: 'Fix it with real conditions',
-      body: `<p>Give each arrow a reason to fire:</p>
-        <ol class="tsteps"><li><b>FORWARD to STOP</b>: <b>switch 4 closed</b>. Picture a bumper switch on the front of the robot that closes when it touches a wall.</li><li><b>STOP to FORWARD</b>: <b>after 2 s</b>, so the robot pauses, then tries again.</li></ol>
+      title: 'Correcting the transition conditions',
+      body: `<p>Add a condition to each arrow:</p>
+        <ol class="tsteps"><li><b>FORWARD to STOP</b>: <b>switch 4 closed</b>. This represents a bumper switch on the front of the robot that closes when it touches a wall.</li><li><b>STOP to FORWARD</b>: <b>after 2 s</b>, so the robot pauses, then drives forward again.</li></ol>
         <p>Click an arrow's label to open its editor. <b>+ Switch</b> adds a switch condition (change the number to 4). <b>+ Time</b> adds a wait (change it to 2 s).</p>`,
       task() {
         const g = fixGuide();
         return g ? g.text : 'Switch 4 on the first arrow, 2 s on the second.';
       },
-      learn: [['readButton', 'readButton()'], ['timing', 'Doing several things at once']],
+      learn: [['readButton', 'readButton()'], ['timing', 'Non-blocking timing']],
       done: () => { const f = fwdState(), s = stopState(), a = arrow(f, s), b = arrow(s, f); return !!a && !!b && a.conds.some(c => c.k === 'button' && +c.n === 4) && b.conds.some(c => c.k === 'time' && Math.abs(+c.sec - 2) < 0.01) && !errors().length; },
       doIt() {
         const f = fwdState(), s = stopState();
@@ -255,8 +255,8 @@
     },
     {
       title: 'Run a whole match',
-      body: `<p>The diagram is fixed. Time to run a whole match.</p>
-        <p><b>Simulate</b> runs at the speed of a real clock. <b>Quick Match</b> runs a complete match in under a second instead: power on, 2 s of setup, the track closed for 40 s, then open again. Same program, same board, much faster.</p>
+      body: `<p>The diagram has no errors and is ready for a complete match.</p>
+        <p><b>Simulate</b> runs at the speed of a real clock. <b>Quick Match</b> runs a complete match in under a second instead: power on, 2 s of setup, the track closed for 40 s, then open again. The program and the board are the same.</p>
         <p>When it finishes, the <b>Analysis</b> page opens: the timeline of the whole match, and under it the <b>Findings</b>, anything to fix or check. No errors and nothing to check means the checks found nothing wrong.</p>`,
       pointDone: true,
       task: 'Press <b>Quick Match</b>, then read the Findings under the timeline.',
@@ -280,9 +280,9 @@
       after() { H.setDock('timeline'); },
     },
     {
-      title: 'It runs, but STOP never happens',
-      body: `<p>The match ran, yet the <b>driveState</b> row never reaches <b>STOP</b>. On the State Builder page, the diagram marks STOP as <b>never entered</b>. The program is correct, so why?</p>
-        <p>Nothing pressed switch 4. In the simulator, switches only change when something changes them: the checkbox on the board while simulating, or an <b>input script</b> that plays the part of the track and the robot. The next step scripts the bumper.</p>`,
+      title: 'Unreached STOP state',
+      body: `<p>The match ran, yet the <b>driveState</b> row never reaches <b>STOP</b>. On the State Builder page, the diagram marks STOP as <b>never entered</b>. The program is correct, but no input triggered the transition.</p>
+        <p>Switch 4 was never pressed. In the simulator, a switch changes only from one of two sources: the checkbox on the board while simulating, or an <b>input script</b> that represents the track and the robot. The next step scripts the bumper.</p>`,
       enter() { if (H.state().dirty || !H.state().sim) { H.run(); } H.setPage('sim'); H.setDock('timeline'); },
       target: () => H.tlRows(['B4', 'driveState']) || H.tlRows(['driveState']) || $('#timeline'),
     },
@@ -313,8 +313,8 @@
     {
       title: 'Switches bounce',
       anim: 'bounce',
-      body: `<p>The timeline is zoomed in on the moment switch 4 closes. The <b>Button 4</b> row does not close cleanly: it flickers open and closed for a few milliseconds. Real metal contacts do this, and it is called <b>contact bounce</b>.</p>
-        <p>To a program that checks a thousand times a second, each flicker looks like a separate press. The State Builder turns on the library's <b>debounce</b> (15 ms, in the ⚙ project settings), so <code>readButton()</code> reports one clean change. Without it, a press counter would count several presses for one touch.</p>`,
+      body: `<p>The timeline is zoomed in on the moment switch 4 closes. The <b>Button 4</b> row does not close cleanly: it opens and closes several times within a few milliseconds. This behavior of metal contacts is called <b>contact bounce</b>.</p>
+        <p>A program that reads the input a thousand times a second counts each closure as a separate press. The State Builder turns on the library's <b>debounce</b> (15 ms, in the ⚙ project settings), so <code>readButton()</code> reports one clean change. Without it, a press counter would count several presses for one touch.</p>`,
       learn: [['debounce', 'Debouncing'], ['debounceInputs', 'debounceInputs()']],
       enter() {
         H.setPage('sim'); H.setDock('timeline'); ctx.zSim = null;
@@ -327,8 +327,8 @@
       target: () => H.tlRows(['B4']) || $('#timeline'),
     },
     {
-      title: 'The code behind the diagram',
-      body: `<p>Every diagram is also a normal Arduino sketch. <b>Code</b> opens it in a window. The code is read only here: the diagram is the program.</p>
+      title: 'Generated code',
+      body: `<p>Every diagram is also a complete Arduino sketch. <b>Code</b> opens it in a window. The code is read only here: the diagram is the program.</p>
         <p>Each machine becomes an <code>enum</code> of its states and a <code>switch</code> that checks the arrows out of the current state on every pass through <code>loop()</code>. Click a line in the window to find the state or arrow it came from.</p>`,
       task: 'Press <b>Code</b> to open the code window.',
       enter() { H.live(false); H.board('hide'); H.setPage('builder'); },
@@ -338,8 +338,8 @@
       point: () => (H.codeShown() ? [] : [{ el: $('#bcodebtn'), dir: 'up' }]),
     },
     {
-      title: 'To the robot, and the Logic Sandbox',
-      body: `<p><b>Copy for Arduino IDE</b> copies the whole sketch to paste into the Arduino IDE and upload to the Teensy. The diagram rides along in a comment at the end, so opening the sketch here again restores it.</p>
+      title: 'Uploading to the robot',
+      body: `<p><b>Copy for Arduino IDE</b> copies the whole sketch to paste into the Arduino IDE and upload to the Teensy. The diagram is stored in a comment at the end, so opening the sketch here again restores it.</p>
         <p><b>Open in Logic Sandbox</b> sends the sketch to the ME2110 Logic Sandbox in a new tab. The sandbox is the place to change code by hand, and its <b>Hardware</b> view shows a real Teensy running this sketch, live over USB.</p>`,
       enter() { H.live(false); H.board('hide'); H.showCode(false); H.setPage('builder'); },
       target: () => [$('#bcopy'), $('#bsand')],
@@ -347,9 +347,9 @@
     },
     {
       title: 'Tour complete',
-      body: `<p>That covered inputs and outputs, states and arrows, a flagged mistake and its fix, the timeline, the input script, contact bounce, and the code behind the diagram.</p>
-        <p>Where to go next, marked in gold:</p>
-        <ul><li><b>Learn</b>: every library function and mechatronics concept, each with a live demo.</li><li><b>Stress tests</b>: rerun a program under rough competition conditions.</li><li><b>Examples</b> on the State Builder page: five robots, from one machine to four.</li></ul>
+      body: `<p>That covered inputs and outputs, states and arrows, a detected error and its correction, the timeline, the input script, contact bounce, and the code behind the diagram.</p>
+        <p>Next steps, marked in gold:</p>
+        <ul><li><b>Learn</b>: every library function and mechatronics concept, each with a live demo.</li><li><b>Stress tests</b>: rerun a program under seven competition fault conditions.</li><li><b>Examples</b> on the State Builder page: five robots, from one machine to four.</li></ul>
         <p>The tour is always available from the <b>Tour</b> button. The diagram that was open before the tour is under ⋯, <b>Restore previous diagram</b>.</p>`,
       enter() { H.showCode(false); H.board('hide'); H.setPage('builder'); },
       point: () => [{ el: $('#learnbtn'), dir: 'up' }, { el: $('#stressbtn'), dir: 'up' }, { el: $('#bexamples'), dir: 'up' }],
@@ -374,17 +374,17 @@
   const STEPS_T = [
     {
       title: 'Welcome to Timeline mode',
-      body: `<p>This tour takes about 5 minutes. It lays out a short robot program on the match clock, runs it on a virtual driver board, breaks it on purpose, and fixes it.</p>
+      body: `<p>This tour takes about 5 minutes. It lays out a short robot program on the match clock, runs it on a virtual driver board, adds a deliberate error, and corrects it.</p>
         <p>The <b>timeline</b> is the 40 s match, laid out like a video editor. Each <b>block</b> runs one output, such as a motor or a solenoid: on at the block's start, off at its end. Match time 0 s is the moment the track closes.</p>
-        <p>For logic a timeline cannot hold, such as loops or counting, switch to <b>State Builder</b> mode at the top. It has its own tour.</p>`,
+        <p>For logic that a timeline cannot represent, such as loops or counting, switch to <b>State Builder</b> mode at the top. It has its own tour.</p>`,
       enter() { H.setPage('timeline'); },
     },
     {
       title: 'The driver board',
       dock: 'auto',
       body: `<p>This is the virtual <b>driver board</b>. It matches the real one.</p>
-        <ul><li><b>Outputs</b> do the work: Motor 1 and Motor 2, and four DO outputs for solenoids, pumps or lights. Blocks drive these.</li>
-        <li><b>Inputs</b> report what is happening: switches 2 to 9 (limit switches, bumpers), the ultrasonic and LIDAR distance sensors, the potentiometer and the encoder. Blocks can wait for these, or halt on them.</li></ul>
+        <ul><li><b>Outputs</b> produce motion or force: Motor 1 and Motor 2, and four DO outputs for solenoids, pumps or lights. Blocks drive these.</li>
+        <li><b>Inputs</b> report conditions and measurements: switches 2 to 9 (limit switches, bumpers), the ultrasonic and LIDAR distance sensors, the potentiometer and the encoder. Blocks can wait for these, or halt on them.</li></ul>
         <p>The <b>track</b> input closes when the match starts. Every output stays off until then, as the competition rules require.</p>`,
       learn: [['robot', 'The me2110 robot object']],
       enter() { H.setPage('timeline'); H.board('show'); },
@@ -428,7 +428,7 @@
     {
       title: 'Wait for a switch',
       body: `<p>The tour added a second block, <b>PUSH</b>: DO1 on from 5 s to 8 s, a solenoid that pushes once an arm is in place.</p>
-        <p>A block can <b>wait</b> for a switch or a sensor before it starts. It still never runs outside its time window: if the condition is not true by the block's end, the block is <b>skipped</b>. A block can also <b>halt</b> for good when a switch or sensor says so.</p>`,
+        <p>A block can <b>wait</b> for a switch or a sensor before it starts. It still never runs outside its time window: if the condition is not true by the block's end, the block is <b>skipped</b>. A block can also <b>halt</b> for the rest of the match when a switch or sensor condition becomes true.</p>`,
       task: 'Select <b>PUSH</b>, then press <b>+ Switch</b> under <b>Wait before starting</b>. The new condition reads <b>Switch 4 is closed</b>, which is what PUSH needs.',
       enter() {
         H.live(false); H.board('hide'); H.setPage('timeline');
@@ -441,8 +441,8 @@
       point() { const p = pushBlk(); if (H.TL.selected() !== 'b:' + (p && p.id)) return [{ el: blkEl(p), dir: 'down' }]; const c = [...document.querySelectorAll('#tinsp .tcond.start .bchip')].find(x => /Switch/.test(x.textContent)); return c ? [{ el: c, dir: 'left' }] : []; },
     },
     {
-      title: 'Now break it on purpose',
-      body: `<p>The robot should drive out, then drive back. A quick way to make the second drive is to copy the first one.</p>`,
+      title: 'Adding a deliberate error',
+      body: `<p>The robot drives out, then returns. Copy the first block to create the return drive.</p>`,
       task: 'Select the Motor 1 block and press <b>Duplicate</b> in the panel.',
       enter() { H.setPage('timeline'); },
       done: () => !!copyBlk() && tlErrors().some(e => /both drive Motor 1/.test(e.msg)),
@@ -451,8 +451,8 @@
       point() { const a = firstM1(); if (H.TL.selected() !== 'b:' + (a && a.id)) return [{ el: blkEl(a), dir: 'down' }]; const d = [...document.querySelectorAll('#tinsp .tibar button')].find(x => x.textContent === 'Duplicate'); return d ? [{ el: d, dir: 'up' }] : []; },
     },
     {
-      title: 'The timeline flags it',
-      body: `<p>The copy drives <b>Motor 1</b> at the same time as the original. One motor cannot run two ways at once, so the timeline marks the copy with a red outline and lists the problem above the timeline. The board will not run a timeline with errors.</p>`,
+      title: 'Error detection on the timeline',
+      body: `<p>The copy drives <b>Motor 1</b> at the same time as the original. One motor cannot run in two directions at once, so the timeline marks the copy with a red outline and lists the problem above the timeline. The board does not run a timeline with errors.</p>`,
       task: () => { const c = copyBlk(); return c && c.dir !== 'rev' && !tlErrors().length ? 'Now set the <b>Direction</b> of the copy to <b>reverse</b>, so it drives back.' : 'Select the copy and set <b>Start</b> to <b>9</b> and <b>End</b> to <b>12</b>, or drag it past 4 s. Then set <b>Direction</b> to <b>reverse</b>.'; },
       enter() { H.setPage('timeline'); },
       done: () => { const c = copyBlk(); return !!c && c.t0 >= 4 - 1e-9 && c.dir === 'rev' && !tlErrors().length; },
@@ -474,7 +474,7 @@
       point: () => (H.liveTrack() ? [{ el: document.querySelector('#btns .tog[data-b="4"]'), dir: 'up' }] : [{ el: $('#startmatch'), dir: 'up' }]),
     },
     {
-      title: 'The code, and the robot',
+      title: 'Generated code and upload',
       body: `<p><b>Code</b> shows the sketch the timeline makes, read only. Each block is a small state machine: it waits, runs, and ends done, halted or skipped. Click a line to find its block.</p>
         <p><b>Copy for Arduino IDE</b> copies the sketch to upload to the Teensy. <b>Open in Logic Sandbox</b> sends it to the Logic Sandbox in a new tab, the place to edit code by hand and to watch a real Teensy run it, live over USB. Telemetry and competition mode are always on in timeline sketches.</p>`,
       enter() { H.live(false); H.board('hide'); H.showCode(false); H.setPage('timeline'); },
@@ -483,8 +483,8 @@
     },
     {
       title: 'Tour complete',
-      body: `<p>That covered blocks and outputs, running a match, waiting for a switch, and a flagged overlap and its fix.</p>
-        <p>Where to go next, marked in gold:</p>
+      body: `<p>That covered blocks and outputs, running a match, waiting for a switch, and a detected overlap and its correction.</p>
+        <p>Next steps, marked in gold:</p>
         <ul><li><b>State Builder</b> mode, for logic beyond a timeline. <b>See as a state machine</b> on any block opens this timeline there as a diagram.</li><li><b>Learn</b>: every library function and mechatronics concept, each with a live demo.</li><li><b>Examples</b> on the Timeline page.</li></ul>
         <p>The tour is always available from the <b>Tour</b> button. The timeline that was open before the tour is under ⋯, <b>Restore previous timeline</b>.</p>`,
       enter() { H.board('hide'); H.setPage('timeline'); },
@@ -576,7 +576,7 @@
     track: {
       h: 132, period: 6,
       alt: 'Animation: a cursor sweeps across three signals. The track opens and closes, the sketch commands the motor on the whole time, and the motor only runs while the track is closed.',
-      cap: 'The sketch says "run" the whole time. The motor runs only while the track is closed.',
+      cap: 'The sketch commands the motor on continuously. The motor runs only while the track is closed.',
       draw(c, t, w) {
         const T = 6, x = 92, tw = w - x - 34, rowH = 30, y0 = 10;
         const track = s => (s > 1 && s < 3.3) || (s > 3.6 && s < 5.4);
@@ -591,7 +591,7 @@
     tracklive: {
       h: 92, live: true,
       alt: 'Running trace of the track circuit as the program reads it, and of whether outputs are allowed. Both step up while the track is closed.',
-      cap: 'Live: what the program reads right now. Outputs are allowed only while the track is closed.',
+      cap: 'Live: the current input reading. Outputs are allowed only while the track is closed.',
       sample: () => ({ track: !!H.liveTrack() }),
       draw(c, t, w) { liveRows(c, w, [['Track', 'track', NAVY, v => (v ? 'closed' : 'open')], ['Outputs allowed', 'track', GREEN, v => (v ? 'yes' : 'no')]]); },
     },
@@ -608,8 +608,8 @@
     // one machine, two states, the arrow fires when the track closes
     states: {
       h: 150, period: 6,
-      alt: 'Animation: a machine sits in the WAIT state while the track trace below is open. When the track trace steps to closed, the arrow fires and the machine moves to FORWARD, where the motor turns. When the match ends the track opens again and the cycle restarts.',
-      cap: 'One state at a time. When the track closes, the arrow fires and the machine moves to FORWARD.',
+      alt: 'Animation: a machine sits in the WAIT state while the track trace below is open. When the track trace steps to closed, the transition occurs and the machine moves to FORWARD, where the motor turns. When the match ends the track opens again and the cycle restarts.',
+      cap: 'Only one state is active at a time. When the track closes, the transition occurs and the machine moves to FORWARD.',
       draw(c, t, w) {
         const s = t % 6, closed = s >= 2 && s < 5.6, fwd = s >= 2.15 && s < 5.6, bw = 112, bh = 44, y = 20, x1 = 14, x2 = w - bw - 40;
         c.beginPath(); c.arc(x1 - 6, y + bh / 2, 4, 0, 7); c.fillStyle = INK; c.fill();
@@ -650,7 +650,7 @@
     flip: {
       h: 134, period: 6,
       alt: 'Animation, slowed down: with no conditions on either arrow, the machine jumps between FORWARD and STOP on every pass, and the motor output switches on and off each time.',
-      cap: 'Slowed down about 500 times. At full speed the motor would twitch a thousand times a second.',
+      cap: 'Slowed down about 500 times. At full speed the motor command changes a thousand times a second.',
       draw(c, t, w) {
         const k = Math.floor((t % 6) * 2), fwd = k % 2 === 0, bw = 110, bh = 42, y = 12, x1 = 14, x2 = w - bw - 14;
         box(c, x1, y, bw, bh, 'FORWARD', fwd, 'Motor 1 forward'); box(c, x2, y, bw, bh, 'STOP', !fwd, 'Motor 1 stopped');
@@ -667,8 +667,8 @@
     // contact bounce and debouncing
     bounce: {
       h: 150, period: 5,
-      alt: 'Animation: a cursor sweeps across two signals. The raw switch flickers several times when pressed, and a raw counter counts four or five presses. The debounced signal changes once and its counter counts one press.',
-      cap: 'One press. The raw switch flickers for a few milliseconds. Debouncing waits until it holds steady.',
+      alt: 'Animation: a cursor sweeps across two signals. The raw switch opens and closes several times when pressed, and a raw counter counts four or five presses. The debounced signal changes once and its counter counts one press.',
+      cap: 'One press. The raw switch bounces for a few milliseconds. Debouncing waits until the reading is constant.',
       draw(c, t, w) {
         const T = 5, x = 88, tw = w - x - 52, rowH = 34, y0 = 14;
         const edges = [1.0, 1.06, 1.12, 1.2, 1.26, 1.34, 1.42];   // raw flips (stretched for the eye)
@@ -680,7 +680,7 @@
         label(c, `${rawCount} press${rawCount === 1 ? '' : 'es'}`, w - 4, y0 + rowH / 2, rawCount > 1 ? RED : INK, 650, 11.5, 'right');
         label(c, `${debCount} press${debCount === 1 ? '' : 'es'}`, w - 4, y0 + rowH + 18 + rowH / 2, GREEN, 650, 11.5, 'right');
         const cx = x + s / T * tw; c.strokeStyle = NAVY; c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx, y0 - 5); c.lineTo(cx, y0 + 2 * rowH + 23); c.stroke();
-        label(c, 'flicker shown much slower than real (a few ms)', x, y0 + 2 * (rowH + 18) + 6, '#5b6472', 500, 10.5);
+        label(c, 'bounce shown slower than real time (a few ms)', x, y0 + 2 * (rowH + 18) + 6, '#5b6472', 500, 10.5);
       },
     },
   };

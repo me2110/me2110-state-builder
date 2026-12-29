@@ -1265,7 +1265,7 @@ body.src-timeline #codewin .bside { display: none !important; }
         <button id="tfigbtn" class="tbtn" title="Preview the timeline as a report figure and save it as an SVG page"><svg class="ic" viewBox="0 0 24 24"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm8 1.5V8h4.5zM7 12v2h3v-2zm0 4v2h3v-2zm5-4v2h5v-2zm0 4v2h5v-2z"/></svg>Report figure</button>
         <button id="tcodebtn" class="tbtn codebtn" aria-pressed="false" aria-controls="codewin" title="Show the generated code in a window (read only)"><svg class="ic" viewBox="0 0 24 24"><path d="M8.6 16.6 4 12l4.6-4.6L7.2 6 1.2 12l6 6zm6.8 0L20 12l-4.6-4.6L16.8 6l6 6-6 6z"/></svg>Code</button>
         <select id="texamples" class="sel" aria-label="Load an example timeline"><option value="">Examples…</option></select>
-        <button id="tcopy" class="tbtn accent copybtn" title="Copy the sketch for the Arduino IDE. The timeline rides along in a comment at the end."><svg class="ic" viewBox="0 0 24 24"><path d="M9 3h9a2 2 0 0 1 2 2v11h-2V5H9zM5 7h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v10h9V9z"/></svg>Copy for Arduino IDE</button>
+        <button id="tcopy" class="tbtn accent copybtn" title="Copy the sketch for the Arduino IDE. The timeline is stored in a comment at the end."><svg class="ic" viewBox="0 0 24 24"><path d="M9 3h9a2 2 0 0 1 2 2v11h-2V5H9zM5 7h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v10h9V9z"/></svg>Copy for Arduino IDE</button>
         <button id="tsand" class="tbtn sandbtn" title="Open this sketch in the Logic Sandbox, in a new tab"><svg class="ic" viewBox="0 0 24 24"><path d="M14 3h7v7h-2V6.4l-9.3 9.3-1.4-1.4L17.6 5H14zM5 5h6v2H5v12h12v-6h2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg>Open in Logic Sandbox</button>
         <div class="menuwrap"><button class="tbtn icon" data-menu="tmenu" title="More" aria-label="More file actions"><svg class="ic" viewBox="0 0 24 24"><path d="M6 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm6 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm6 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></button>
           <div id="tmenu" class="menu" role="group" aria-label="File actions">
@@ -1336,13 +1336,13 @@ body.src-timeline #codewin .bside { display: none !important; }
     <div class="dtools" data-for="timeline"><button id="tlsvgbtn" class="tbtn figbtn" title="Preview this run as a report figure and save it as an SVG page: the rows and the time range on screen"><svg class="ic" viewBox="0 0 24 24"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm8 1.5V8h4.5zM7 12v2h3v-2zm0 4v2h3v-2zm5-4v2h5v-2zm0 4v2h5v-2z"/></svg>Report figure</button><button id="tltablebtn" class="btn small" aria-pressed="false" title="Show the timeline as a table of events">Table</button><span class="vsep"></span><button id="zoommatch" class="btn small" title="Zoom to the match">Match</button><button id="zoomfit" class="btn small" title="Zoom to the whole run">Fit</button><button id="zoomin" class="btn small" aria-label="Zoom in">+</button><button id="zoomout" class="btn small" aria-label="Zoom out">−</button></div>
   </div>
   <div class="dockbody">
-    <div class="dpane on" id="dp-timeline"><canvas id="timeline" height="200" tabindex="0" role="slider" aria-label="Timeline cursor" aria-describedby="tlkbhelp"></canvas><div id="tlscroll" class="tlscroll"><div class="tltrack" id="tltrack"><div id="tlthumb" class="tlthumb" tabindex="0" role="scrollbar" aria-controls="timeline" aria-orientation="horizontal" aria-label="Timeline scroll position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div></div><span id="tlkbhelp" class="sr-only">Left and right arrow keys jump to the previous or next change. Page Up and Page Down move one second. Home and End go to the start and end of the run. The Table button lists every change as text.</span><div id="tltable" class="tltable" hidden></div><div id="tltip"></div><div class="tlbar"><span id="tlinfo">Select a bar or edge to see what changed and which line did it. Sensor rows: solid line = values the sketch read, dashed = true distance, red = failed read.</span></div>
+    <div class="dpane on" id="dp-timeline"><canvas id="timeline" height="200" tabindex="0" role="slider" aria-label="Timeline cursor" aria-describedby="tlkbhelp"></canvas><div id="tlscroll" class="tlscroll"><div class="tltrack" id="tltrack"><div id="tlthumb" class="tlthumb" tabindex="0" role="scrollbar" aria-controls="timeline" aria-orientation="horizontal" aria-label="Timeline scroll position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div></div><span id="tlkbhelp" class="sr-only">Left and right arrow keys jump to the previous or next change. Page Up and Page Down move one second. Home and End go to the start and end of the run. The Table button lists every change as text.</span><div id="tltable" class="tltable" hidden></div><div id="tltip"></div><div class="tlbar"><span id="tlinfo">Select a bar or edge to see the change and the line that caused it. Sensor rows: solid line = values the sketch read, dashed = true distance, red = failed read.</span></div>
       <section class="dsec" id="sec-findings" aria-labelledby="h-findings"><h2 class="dsech" id="h-findings">Findings <span class="cnt" id="cnt-findings"></span></h2><div id="findings"></div></section>
       <section class="dsec" id="sec-stress" aria-labelledby="h-stress"><h2 class="dsech" id="h-stress">Stress tests <span class="cnt" id="cnt-stress"></span></h2><div id="stresslist"></div></section>
     </div>
     <div class="dpane" id="dp-serial"><div id="serial"></div></div>
     <div class="dpane" id="dp-watch"><div id="watch"></div></div>
-        <div class="dpane" id="dp-script"><div class="snote2">Runs in every match. Use it for switches and sensor changes the robot would see on the track.</div><div id="scriptrows"></div><div class="scriptbar"><button id="addrow" class="tbtn">+ At a time</button><button id="addtrig" class="tbtn">+ When an output changes</button></div></div>
+        <div class="dpane" id="dp-script"><div class="snote2">Runs in every match. Use it for switch and sensor changes that occur on the track.</div><div id="scriptrows"></div><div class="scriptbar"><button id="addrow" class="tbtn">+ At a time</button><button id="addtrig" class="tbtn">+ When an output changes</button></div></div>
   </div>
 </section>
 <footer class="statusbar"><div id="status" class="status" role="status" aria-live="polite"></div><span class="sbright">Tests code logic, not wiring · 1 ms minimum per loop() pass · ME2110, Georgia Tech</span></footer>
@@ -1412,10 +1412,10 @@ body.src-timeline #codewin .bside { display: none !important; }
 </div>
 <div id="help" role="dialog" aria-modal="true" aria-label="How the State Builder works"><div class="card">
   <h2>How the State Builder works <span style="font-size:14px;color:var(--md-on-surface-var)">v0.1 preview</span></h2>
-  <p>The State Builder writes Arduino code for an ME2110 robot without typing any code. It runs the code on a virtual ME2110 driver board with the me2110 library v1.3.0, so the logic can be tested before anything is wired. Each mode has a guided <b>Tour</b> that opens the first time the mode is opened.</p>
+  <p>The State Builder writes Arduino code for an ME2110 robot without typing any code. It runs the code on a virtual ME2110 driver board with the me2110 library v1.3.0, so the logic can be tested before any component is wired. Each mode has a guided <b>Tour</b> that opens the first time the mode is opened.</p>
   <h3>Two modes</h3>
   <ul>
-    <li><b>Timeline</b> lays out the 40 s match like a video editor. Each block runs one output: on at its start, off at its end. A block can wait for a switch or sensor before it starts, and halt for good when a switch or sensor says so. Start here.</li>
+    <li><b>Timeline</b> lays out the 40 s match like a video editor. Each block runs one output: on at its start, off at its end. A block can wait for a switch or sensor before it starts, and halt for the rest of the match when a switch or sensor condition becomes true. Start here.</li>
     <li><b>State Builder</b> draws the logic as state machines, for anything a timeline cannot express: loops, counting, reacting to sensors at any time. <b>Quick Match</b>, <b>Stress tests</b> and the <b>Analysis</b> page belong to this mode.</li>
   </ul>
   <p>A timeline opens as a State Builder diagram with <b>See as a state machine</b> on any block, or <b>Open as a State Builder diagram</b> in the ⋯ menu. Every block becomes one machine with the states WAIT, RUN, DONE, HALTED and SKIPPED. The diagram does not turn back into a timeline.</p>
@@ -1423,13 +1423,13 @@ body.src-timeline #codewin .bside { display: none !important; }
   <ul>
     <li>Match time starts at 0 s when the track closes and ends at 40 s. Every output is off before the track closes, as the competition rules require. <b>Before the match</b> can save switch or sensor readings at the moment the track closes, so blocks can pick a plan set during setup.</li>
     <li>A block never runs outside its time window. With a start condition it waits inside the window. If the condition is still false at the block's end, the block is <b>skipped</b>.</li>
-    <li>A halt condition stops the block for good. To run the same output again, add another block later on the timeline.</li>
+    <li>A halt condition stops the block for the rest of the match. To run the same output again, add another block later on the timeline.</li>
     <li>Two blocks on the same output cannot overlap in time, unless they can never both start: one waits for a switch closed and the other for the same switch open. The <b>Normal match or rewind</b> example picks the normal match or a spool rewind with switch 6 this way.</li>
   </ul>
   <h3>Testing</h3>
   <ul>
     <li><b>Simulate</b> runs the program on the board in real time. <b>Start Match</b> on the board closes the track for 40 s. Flip switches and move sensor sliders by hand while it runs. The speed menu on the board runs time slower or faster. In Timeline mode a playhead crosses the timeline and each block shows waiting, running, done, halted or skipped.</li>
-    <li>In State Builder mode, <b>Quick Match</b> simulates a whole match in under a second and opens the <b>Analysis</b> page: the timeline of every input, output and state change, findings, the Serial Monitor, variables and an input script. <b>Stress tests</b> rerun the match under seven rough competition conditions.</li>
+    <li>In State Builder mode, <b>Quick Match</b> simulates a whole match in under a second and opens the <b>Analysis</b> page: the timeline of every input, output and state change, findings, the Serial Monitor, variables and an input script. <b>Stress tests</b> rerun the match under seven competition fault conditions.</li>
   </ul>
   <h3>Code and the Logic Sandbox</h3>
   <p>The code is generated and read only. <b>Code</b> on either page shows it in a window, where clicking a line finds its state or block. <b>Copy for Arduino IDE</b> copies the sketch with the timeline or diagram saved in a comment at the end, so opening the sketch here again restores it.</p>
@@ -3953,7 +3953,7 @@ function staticChecks(src, compiled) {
   // while(!Serial)
   lines.forEach((l, i) => {
     if (/while\s*\(\s*!\s*Serial\s*\)/.test(l)) F.push({ sev: 'warn', id: 'serialwait', title: 'while(!Serial) waits for a computer that is never connected', lines: [i + 1],
-      msg: 'This line waits until a computer opens the Serial Monitor. On the track the robot runs from the power supplies with no computer connected, so it waits here forever and never responds to activation.' });
+      msg: 'This line waits until a computer opens the Serial Monitor. On the track the robot runs from the power supplies with no computer connected, so the sketch waits at this line indefinitely and never responds to activation.' });
   });
   // inputs read in setup
   for (const r of info.setupReads) {
@@ -3997,7 +3997,7 @@ function staticChecks(src, compiled) {
   for (const [name, f] of Object.entries(info.funcs)) {
     if (name === 'setup' || name === 'loop' || called.has(name)) continue;
     if (new RegExp(`\\b${name}\\b\\s*[,)]`).test(src.replace(new RegExp(`\\b${name}\\s*\\(`, 'g'), ''))) continue; // used as ISR/timer callback
-    F.push({ sev: 'info', id: 'uncalled', title: `${name}() is never called`, lines: [f.line], msg: 'This function is defined but nothing calls it.' });
+    F.push({ sev: 'info', id: 'uncalled', title: `${name}() is never called`, lines: [f.line], msg: 'This function is defined, but no line calls it.' });
   }
   return F;
 }
@@ -4032,7 +4032,7 @@ function runtimeFindings(sim, compiled, matches) {
       const worst = Object.entries(sim.blockByLine).sort((a, b) => b[1].total - a[1].total)[0];
       const minHz = Math.min(...inMatch.map(b => b.n * 10));
       F.push({ sev: 'warn', id: 'slowloop', title: minHz === 0 ? `loop() stalled for ${(slow.length / 10).toFixed(1)} s during the match` : `loop() slowed to ${minHz} Hz during the match`, lines: worst ? [+worst[0]] : [],
-        msg: `A robot loop should run at 100 Hz or faster so inputs are checked often. ${worst ? `The largest wait is ${worst[1].what} on line ${worst[0]}: ${(worst[1].total / S).toFixed(1)} s in total over ${worst[1].count} calls (up to ${(worst[1].max / MS).toFixed(0)} ms each).` : ''}` });
+        msg: `A robot loop must run at 100 Hz or faster, so that every input is read at least every 10 ms. ${worst ? `The largest wait is ${worst[1].what} on line ${worst[0]}: ${(worst[1].total / S).toFixed(1)} s in total over ${worst[1].count} calls (up to ${(worst[1].max / MS).toFixed(0)} ms each).` : ''}` });
     }
   }
   // serial flood
@@ -4040,7 +4040,7 @@ function runtimeFindings(sim, compiled, matches) {
   for (const [t, , line] of sim.tl.serial) if (t >= m0.start && t <= m0.end) perLine[line] = (perLine[line] || 0) + 1;
   const top = Object.entries(perLine).sort((a, b) => b[1] - a[1])[0];
   if (top && top[1] / 40 > 100) F.push({ sev: 'info', id: 'flood', title: `Serial line ${top[0]} prints ${Math.round(top[1] / 40)} times per second`, lines: [+top[0]],
-    msg: 'Output this fast scrolls past before anyone can read it and hides the messages that matter. Print only when a value changes, or at most every 100 ms.' });
+    msg: 'Output at this rate is too fast to read and obscures other messages. Print only when a value changes, or at most every 100 ms.' });
   // outputs on before match start (after setup) or after match end
   for (const id of OUT_IDS) {
     const ed = sim.tl.sig[id] || [];
@@ -4066,7 +4066,7 @@ function runtimeFindings(sim, compiled, matches) {
   if (never.length && !sim.error) {
     const rs = ranges(never);
     F.push({ sev: 'info', id: 'coverage', title: `${never.length} line${never.length > 1 ? 's' : ''} never ran`, lines: never,
-      msg: `${never.length === 1 ? 'Line' : 'Lines'} ${rs.map(r => (r[0] === r[1] ? r[0] : `${r[0]}–${r[1]}`)).join(', ')} never executed in this run. They are marked with a red bar and a \u201cnever ran\u201d tag in the editor. That is expected for branches this run did not need, but any timeout, fallback or state that should have happened deserves a look.` });
+      msg: `${never.length === 1 ? 'Line' : 'Lines'} ${rs.map(r => (r[0] === r[1] ? r[0] : `${r[0]}–${r[1]}`)).join(', ')} never executed in this run. They are marked with a red bar and a \u201cnever ran\u201d tag in the editor. That is expected for branches this run did not need, but check any timeout, fallback or state that this run was expected to reach.` });
   }
   return F;
 }
@@ -4133,8 +4133,8 @@ function stressTests(compiled, script, inputs) {
       if (sim.error) return { status: 'flag', summary: `With a ${label} dropout: ${sim.error.message}`, lines: [sim.error.line] };
       const d = firstDivergence(baseline, M[0].start, sim, M[0].start);
       if (d) {
-        const lead = ms === 50 ? 'The 50 ms dropout changed the sequence.' : 'The sketch rode through a 50 ms dropout, but a 0.5 s dropout changed the sequence.';
-        const fix = ms === 50 ? 'Check what the sketch does when trackCircuit() reads 0 mid-match.' : 'The sketch treats a 0.5 s opening as the end of the match. If a bump should not restart the robot, wait longer before treating the track as open (in the State Builder: Ride through track dropouts, in the diagram settings).';
+        const lead = ms === 50 ? 'The 50 ms dropout changed the sequence.' : 'The sketch tolerated a 50 ms dropout, but a 0.5 s dropout changed the sequence.';
+        const fix = ms === 50 ? 'Check the response of the sketch when trackCircuit() reads 0 during the match.' : 'The sketch treats a 0.5 s opening as the end of the match. If a bump should not restart the robot, wait longer before treating the track as open (in the State Builder: Track dropout tolerance, in the diagram settings).';
         return { status: 'flag', summary: `${lead} ${describeDiv(d, 'clean', 'with dropout')} ${fix}`, lines: [d.b && d.b.line].filter(Boolean), sim, at: M[0].start };
       }
     }
@@ -4157,7 +4157,7 @@ function stressTests(compiled, script, inputs) {
       const st = info.stateVars.map(sv => (sim.tl.state[sv.name] || []).find(e => e[0] >= tb * S && e[0] < (tb + 0.2) * S)).find(Boolean);
       const why = before > 1
         ? 'Check whether the start condition latches on a short pulse (it should ignore pulses shorter than a real activation, or reset if the track opens again), and whether any timer runs from power-up instead of from activation.'
-        : 'The sketch took the short as the start of the match and did not reset before the real start, so its sequence ran early. Make the start ignore closings shorter than about 0.2 s.';
+        : 'The sketch interpreted the short circuit as the start of the match and did not reset before the real start, so its sequence ran early. Make the start ignore closings shorter than about 0.2 s.';
       return { status: 'flag', summary: `A 15 ms short ${before} s before activation changed the run. ${st ? `The sketch started its sequence during the bump (line ${st[2]}). ` : ''}${describeDiv(d, 'clean', 'after bump')} ${why}`, lines: [st && st[2], d.b && d.b.line].filter(Boolean), sim, at: MB[0].start };
     }
     return { status: 'pass', summary: 'Shorts 10 s and 0.5 s before activation did not affect the match.', lines: [] };
@@ -4173,7 +4173,7 @@ function stressTests(compiled, script, inputs) {
     if (!d) return { status: 'pass', summary: 'The run was the same after a 3-minute wait.', lines: [] };
     return { status: 'flag', summary: `A 3-minute wait before activation changed the run. ${describeDiv(d, 'short wait', 'long wait')} Check for timers measured from power-up (millis() since setup()) instead of from the moment the track closed.`, lines: [d.b && d.b.line, d.a && d.a.line].filter(Boolean), sim, at: ML[0].start };
   });
-  add('Contact bounce at the start', 'The track contact chatters for 20 ms as the circuit closes.', () => {
+  add('Contact bounce at the start', 'The track contact bounces for 20 ms as the circuit closes.', () => {
     if (freeRunning) return skipFree();
     const sim = runScenario(compiled, { ...base, matches: M, chatterMs: 20, end: M[0].end + 3 * S });
     if (sim.error) return { status: 'flag', summary: sim.error.message, lines: [sim.error.line] };
@@ -4203,7 +4203,7 @@ function stressTests(compiled, script, inputs) {
     const moved = OUT_IDS.some(id => (sim.tl.cmd[id] || []).some(e => e[0] >= M[0].start && e[1] !== 0));
     const baseMoved = OUT_IDS.some(id => (baseline.tl.cmd[id] || []).some(e => e[0] >= M[0].start && e[1] !== 0));
     const lostMotion = baseMoved && !moved;
-    if (!stuck.length && !lostMotion) return { status: 'pass', summary: skipped.length ? `A fallback kept the sequence going with the sensor returning -1 (${skipped.join('; ')}).` : 'The sketch still worked through its sequence with the sensor returning -1.', lines: [] };
+    if (!stuck.length && !lostMotion) return { status: 'pass', summary: skipped.length ? `A fallback kept the sequence going with the sensor returning -1 (${skipped.join('; ')}).` : 'The sketch completed its sequence with the sensor returning -1.', lines: [] };
     const onlyHere = [...stmtLines(compiled.js)].filter(l => sim.cov[l] && !baseline.cov[l]);
     const rs = ranges(onlyHere).map(r => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`));
     return { status: 'flag', summary: `With the sensor returning -1: ${stuck.join(' ')}${lostMotion ? ' No output turned on.' : ''}${rs.length ? ` Lines ${rs.join(', ')} ran only in this case; start there.` : ''} Check that any timeout or fallback can still run when the reading is -1.`, lines: onlyHere, sim, at: M[0].start };
@@ -4220,7 +4220,7 @@ function stressTests(compiled, script, inputs) {
     }
     if (!out.length) return { status: 'pass', summary: 'Switch positions during setup did not change the match.', lines: [] };
     const sr = info.setupReads.filter(r => r.fn === 'setup').map(r => r.line);
-    return { status: 'flag', summary: out.join(' ') + ' The sketch behaves differently depending on how a switch sat when power was connected during setup.', lines: sr };
+    return { status: 'flag', summary: out.join(' ') + ' The behavior of the sketch depends on the switch position when power was connected during setup.', lines: sr };
   });
   return results;
 }
@@ -4611,7 +4611,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
   function fixAct(a, varId) { const r = { ...a }; if (r.v) r.v = varId(r.v); if (r.k === 'print' && r.val && !SENS[r.val]) r.val = varId(r.val) || r.val; if (r.k === 'set' && r.from === 'var' && r.fv) r.fv = varId(r.fv) || r.fv; return r; }
 
   const EXAMPLES = [
-    example('Start, drive, stop', 'One machine. DRIVE waits for the track to hold closed for 0.1 s, drives Motor 1 until the ultrasonic sees something within 20 cm or 5 s pass, and resets after the track stays open for 1 s.', {
+    example('Start, drive, stop', 'One machine. DRIVE waits for the track to hold closed for 0.1 s, drives Motor 1 until the ultrasonic sensor detects an object within 20 cm or 5 s pass, and resets after the track stays open for 1 s.', {
       machines: [{
         name: 'Drive',
         states: [['Wait', 40, 40], ['Armed', 260, 40], ['Forward', 480, 40, [{ k: 'motor', o: 'M1', dir: 'fwd', spd: 200 }]], ['Stopped', 700, 40], ['Resetting', 480, 220]],
@@ -4671,7 +4671,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
       }],
       script: [2, 4, 6, 11, 13, 15].map(t => ({ ref: 'match', t, input: 'B2', action: 'pulse', dur: 200 })),
     }),
-    example('Smoothing, held start and ANY_STATE', 'One machine that uses the newer tools. Starts when the track has been closed for 100 ms, drives at a speed set by the pot, stops when the averaged ultrasonic reading drops below 20 cm (or after 5 s, in case the sensor fails), and returns to WAIT from any state once the track has been open for 1 s.', {
+    example('Smoothing, held start and ANY_STATE', 'One machine that uses smoothing, a held start and ANY_STATE. It starts when the track has been closed for 100 ms, drives at a speed set by the pot, stops when the averaged ultrasonic reading drops below 20 cm (or after 5 s, in case the sensor fails), and returns to WAIT from any state once the track has been open for 1 s.', {
       settings: {},
       machines: [{
         name: 'Drive',
@@ -4685,7 +4685,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
       smooth: { us: 5 },
       script: [{ ref: 'match', t: 1, input: 'US', action: 'ramp', value: 10, dur: 4000 }],
     }),
-    example('Full robot: four machines', 'A complete robot built from four machines. MATCH starts the run after the track holds closed for 100 ms, parks everything at 38 s, and resets 1 s after the track opens. DRIVE approaches a wall on the averaged ultrasonic and stops on a bumper (switch 2), with timeouts on every move. LIFT raises to a top switch (4) and lowers to a bottom switch (5), flagging a fault if the top is not reached. PUSHER fires a solenoid (DO1) and a retract valve (DO2) three times while a part-loaded switch (6) is closed, counting with a variable that DRIVE watches.', {
+    example('Full robot: four machines', 'A complete robot built from four machines. MATCH starts the run after the track holds closed for 100 ms, parks everything at 38 s, and resets 1 s after the track opens. DRIVE approaches a wall on the averaged ultrasonic and stops on a bumper (switch 2), with timeouts on every move. LIFT raises to a top switch (4) and lowers to a bottom switch (5), flagging a fault if the top is not reached. PUSHER energizes a solenoid (DO1) and a retract valve (DO2) three times while a part-loaded switch (6) is closed, counting with a variable that DRIVE watches.', {
       vars: [['pushes', 'int', 0], ['liftFault', 'bool', 0]],
       machines: [{
         name: 'Match',
@@ -4867,18 +4867,18 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
         for (const c of t.conds) {
           if (c.k === 'var' && !varById(p, c.v)) add('error', `${Mn(m)}: ${Sn(a)} to ${Sn(b)} checks a deleted variable.`, 't:' + t.id);
           if (c.k === 'machine') { const mm = machineById(p, c.m); if (!mm || !stateById(mm, c.st)) add('error', `${Mn(m)}: ${Sn(a)} to ${Sn(b)} checks a deleted machine or state.`, 't:' + t.id); else if (mm === m) add('warn', `${Mn(m)}: ${Sn(a)} to ${Sn(b)} checks its own machine. Use the arrows of this machine instead.`, 't:' + t.id); }
-          if (c.k === 'time' && !(c.sec > 0)) add('warn', `${Mn(m)}: ${Sn(a)} to ${Sn(b)} waits 0 s, so it fires on the first check.`, 't:' + t.id);
+          if (c.k === 'time' && !(c.sec > 0)) add('warn', `${Mn(m)}: ${Sn(a)} to ${Sn(b)} waits 0 s, so it triggers on the first check.`, 't:' + t.id);
           if (c.k === 'button' && c.n === 1) add('info', 'Switch 1 is the track circuit. Use the Track condition instead.', 't:' + t.id);
         }
-        if (!t.conds.length && m.trans.some(r => r.from === t.to && r.to === t.from && !r.conds.length)) add('error', `${Mn(m)}: ${Sn(a)} and ${Sn(b)} point at each other with no conditions, so the machine flips between them on every loop.`, 't:' + t.id);
-        if (t.from === '*' && !t.conds.length) add('error', `${Mn(m)}: the arrow from ANY_STATE has no condition, so it would fire on every loop. Give it a condition.`, 't:' + t.id);
+        if (!t.conds.length && m.trans.some(r => r.from === t.to && r.to === t.from && !r.conds.length)) add('error', `${Mn(m)}: ${Sn(a)} and ${Sn(b)} point at each other with no conditions, so the machine switches between them on every loop.`, 't:' + t.id);
+        if (t.from === '*' && !t.conds.length) add('error', `${Mn(m)}: the arrow from ANY_STATE has no condition, so it would trigger on every loop. Add a condition.`, 't:' + t.id);
         if (t.from === t.to && !t.conds.length) add('error', `${Mn(m)}: the arrow from ${Sn(a)} back to itself has no condition, so the state restarts on every loop.`, 't:' + t.id);
       }
       for (const s of m.states) {
         const outs = m.trans.filter(t => t.from === s.id);
         const firstAlways = outs.findIndex(t => !t.conds.length);
-        if (firstAlways >= 0 && firstAlways < outs.length - 1) add('warn', `${Mn(m)}: in ${Sn(s)}, the arrow with no condition is checked before others, so the later arrows never fire. Move it to the end of the list.`, 's:' + s.id);
-        if (!outs.length && !m.trans.some(t => t.from === '*') && s.actions.some(a => a.k === 'motor' || a.k === 'dout')) add('info', `${Mn(m)}: ${Sn(s)} turns an output on and has no way out, so that output stays on until power is removed or the track opens.`, 's:' + s.id);
+        if (firstAlways >= 0 && firstAlways < outs.length - 1) add('warn', `${Mn(m)}: in ${Sn(s)}, the arrow with no condition is checked before others, so the later arrows never trigger. Move it to the end of the list.`, 's:' + s.id);
+        if (!outs.length && !m.trans.some(t => t.from === '*') && s.actions.some(a => a.k === 'motor' || a.k === 'dout')) add('info', `${Mn(m)}: ${Sn(s)} turns an output on and has no exit condition, so that output stays on until power is removed or the track opens.`, 's:' + s.id);
       }
     });
     const vref = (id, where, ref) => { if (id && !varById(p, id)) add('error', `${where} uses a deleted variable.`, ref); };
@@ -4892,7 +4892,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
       }
       for (const t of m.trans) for (const c of t.conds) if (c.k === 'sensor' && c.vv) vref(c.vv, `${Mn(m)}: an arrow`, 't:' + t.id);
     }
-    for (const [o, ms] of Object.entries(owners)) if (ms.length > 1) add('error', `${OUT_LABEL[o]} is used by ${ms.join(' and ')}. Each output belongs to one machine, or the machines fight over it.`, 'p');
+    for (const [o, ms] of Object.entries(owners)) if (ms.length > 1) add('error', `${OUT_LABEL[o]} is used by ${ms.join(' and ')}. Assign each output to one machine. Otherwise the machines overwrite each other on every pass.`, 'p');
     const u = usage(p);
     if (u.sensors.has('enc') && (u.buttons.has(2) || u.buttons.has(3))) add('warn', 'The encoder uses pins D2 and D3, which are also switches 2 and 3. Use other switches.', 'p');
     return out;
@@ -5543,7 +5543,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
         { name: 'DRIVE_BACK', o: 'M1', row: 0, t0: 8, t1: 12, dir: 'rev', spd: 200 },
       ],
     }),
-    example('Wait for a switch, halt on a sensor', 'The arm waits for its limit switch (switch 4) before it pushes, and the drive stops early when the ultrasonic sees a wall within 15 cm.', {
+    example('Wait for a switch, halt on a sensor', 'The arm waits for its limit switch (switch 4) before it pushes, and the drive stops early when the ultrasonic sensor measures less than 15 cm to a wall.', {
       rowNames: ['DRIVE', 'LIFT', 'PUSHER'],
       blocks: [
         { name: 'APPROACH', o: 'M1', row: 0, t0: 0, t1: 8, spd: 200, halt: [{ k: 'sensor', s: 'us', op: '<', val: 15 }] },
@@ -5551,7 +5551,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
         { name: 'PUSH', o: 'D1', row: 2, t0: 6, t1: 9, start: [{ k: 'button', n: 4, is: 'closed' }] },
       ],
     }),
-    example('Normal match or rewind', 'One sketch, two modes, picked by switch 6 (a toggle switch works well). Open: the normal match runs. Closed: only REWIND runs, winding the spool back in until its home switch (switch 5) closes. Every block waits for switch 6 in its position, so the blocks for the other mode are skipped. Set switch 6 before the match and leave it alone. Rewind after a run by closing switch 6 and closing the track again, with no new upload. On the bench, close the track with a jumper across D37 and GND or a test track: competition mode keeps every output off until it closes.', {
+    example('Normal match or rewind', 'One sketch, two modes, picked by switch 6 (a toggle switch works well). Open: the normal match runs. Closed: only REWIND runs, winding the spool back in until its home switch (switch 5) closes. Every block waits for switch 6 in its position, so the blocks for the other mode are skipped. Set switch 6 before the match and do not change it. Rewind after a run by closing switch 6 and closing the track again, with no new upload. On the bench, close the track with a jumper across D37 and GND or a test track: competition mode keeps every output off until it closes.', {
       rowNames: ['DRIVE', 'SPOOL', 'SPOOL_REWIND'],
       blocks: [
         { name: 'DRIVE_OUT', o: 'M1', row: 0, t0: 0.5, t1: 4.5, spd: 220, start: [{ k: 'button', n: 6, is: 'open' }] },
@@ -6035,7 +6035,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
     let t;
     mut(() => { t = G.newTrans(d.from, tgt.id, []); d.m.trans.push(t); });
     pick('t:' + t.id);
-    hooks.status(`Arrow added. Add a condition in the panel on the right, or leave it empty to move on right away.`);
+    hooks.status(`Arrow added. Add a condition in the panel on the right, or leave it empty to change state on the next pass.`);
   }
   function onDbl(x, y) {
     const ln = laneAt(y); if (!ln) return;
@@ -6142,10 +6142,10 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
       const edge = c.is === 'rise' || c.is === 'fall';
       put(f, select([['closed', 'closed'], ['open', 'open'], ['rise', 'just closed (rising edge)'], ['fall', 'just opened (falling edge)']], c.is, v => upd(() => { c.is = v; if (v === 'rise' || v === 'fall') delete c.ms; }, { insp: true }), { class: 'bsel' , 'aria-label': 'Closed, open, or the moment it changes' }));
       if (edge) put(f, el('div', { class: 'bhint' }, c.is === 'rise'
-        ? 'True for one pass of loop(), the moment it changes from open to closed. Holding it closed does not fire again: it must open and close again.'
-        : 'True for one pass of loop(), the moment it changes from closed to open. Holding it open does not fire again: it must close and open again.'));
+        ? 'True for one pass of loop(), the moment it changes from open to closed. Holding it closed does not trigger it again: it must open and close again.'
+        : 'True for one pass of loop(), the moment it changes from closed to open. Holding it open does not trigger it again: it must close and open again.'));
       else put(f, 'for at least', numIn(c.ms || 0, (v, h) => upd(() => c.ms = Math.max(0, Math.round(v)), { hist: h }), { min: 0, step: 10, w: 72, label: 'Held for ms' }), el('span', { class: 'bunit' }, 'ms'),
-        el('div', { class: 'bhint' }, +c.ms > 0 ? `True once it has stayed ${c.is} for ${c.ms} ms without changing. Short bumps do not count.` : '0 ms: true the moment it reads ' + c.is + '. Set a time to ignore short bumps.'));
+        el('div', { class: 'bhint' }, +c.ms > 0 ? `True once it has stayed ${c.is} for ${c.ms} ms without changing. Shorter closures are ignored.` : '0 ms: true the moment it reads ' + c.is + '. Set a time to ignore short closures.'));
     }
     else if (G.SENS[k]) {
       const ints = P.vars.filter(v => v.type !== 'bool');
@@ -6307,13 +6307,13 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
       chk(st.telemetry !== false, v => st.telemetry = v, 'Telemetry', 'Stream the machines and variables over USB to the Hardware view in the Logic Sandbox (robot.telemetry and robot.watch, me2110 library v1.2.0 or later)'),
       el('span', { class: 'bdeb' }, chk(st.debounceOn, v => { st.debounceOn = v; if (v && !(+st.debounce > 0)) st.debounce = 15; }, 'Debounce switches', 'A switch must hold steady this long before a change counts (robot.debounceInputs)'),
         st.debounceOn ? [numIn(st.debounce, (v, h) => mut(() => st.debounce = Math.max(1, Math.round(v)), { hist: h }), { min: 1, max: 200, w: 56, label: 'Debounce window in ms' }), el('span', { class: 'bunit' }, 'ms')] : null),
-      // Ride through track dropouts: needs competition mode, which keeps the outputs off once the track opens
+      // Track dropout tolerance: needs competition mode, which keeps the outputs off once the track opens
       (() => {
         const hold = +st.trackHold > 0, can = !!st.compMode;
-        const tip = can ? 'A track dropout shorter than this does not end the match: the outputs pause (competition mode) and the machines carry on, with their timers still running, so a timed move loses the time the dropout lasted. The track must stay open this long before the machines see it open. A closing shorter than 0.2 s, like a short of the plugs during setup, is never held.'
-          : 'Needs competition mode. Without it, the robot would keep running after the match ends while the sketch waits out the dropout.';
+        const tip = can ? 'A track dropout shorter than this does not end the match: the outputs pause (competition mode) and the machines continue, with their timers still running, so a timed move loses the time the dropout lasted. The track must stay open this long before the machines see it open. A closure shorter than 0.2 s, such as contact between the plugs during setup, is not held.'
+          : 'Needs competition mode. Without it, the robot would keep running after the match ends until the dropout tolerance expires.';
         const box2 = el('span', { class: 'bdeb' + (can ? '' : ' off'), title: tip },
-          el('label', { title: tip }, el('input', { type: 'checkbox', checked: hold && can, disabled: !can, onchange: e => mut(() => { if (e.target.checked) st.trackHold = +st.trackHoldLast || 1000; else { if (+st.trackHold > 0) st.trackHoldLast = st.trackHold; st.trackHold = 0; } }, { insp: true }) }), 'Ride through track dropouts'),
+          el('label', { title: tip }, el('input', { type: 'checkbox', checked: hold && can, disabled: !can, onchange: e => mut(() => { if (e.target.checked) st.trackHold = +st.trackHoldLast || 1000; else { if (+st.trackHold > 0) st.trackHoldLast = st.trackHold; st.trackHold = 0; } }, { insp: true }) }), 'Track dropout tolerance'),
           hold && can ? [numIn(st.trackHold, (v, h) => mut(() => { st.trackHold = Math.max(50, Math.min(2000, Math.round(v))); st.trackHoldLast = st.trackHold; }, { hist: h }), { min: 50, max: 2000, step: 50, w: 64, label: 'Track dropout tolerance in ms' }), el('span', { class: 'bunit' }, 'ms')] : null);
         return box2;
       })());
@@ -6352,10 +6352,10 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
       row(el('span', { class: 'tok st bkeytok' }, 'STATE'), [el('b', {}, 'Purple: '), 'a state name, everywhere it appears.']),
       row(el('span', { class: 'tok mc bkeytok' }, 'MACHINE'), [el('b', {}, 'Navy: '), 'a machine name. Names are typed in capitals so they match the code.']),
       row(ic('<circle cx="7" cy="11" r="5" class="initdot"/><path d="M13 11h28" class="initline"/><path d="M36 7l6 4-6 4z" class="bmk"/>'), [el('b', {}, 'Start: '), 'the state each machine is in when the Teensy powers on.']),
-      row(ic('<rect x="2" y="2" width="42" height="18" rx="5" class="stbox"/><path d="M2 9V7a5 5 0 0 1 5-5h32a5 5 0 0 1 5 5v2z" class="sthead"/>'), [el('b', {}, 'State: '), 'one step of the job. Click it to edit. ', el('b', { class: 'kon' }, 'Bold'), ' outputs are on. ', el('i', { class: 'koff' }, 'Gray'), ' outputs are off.']),
+      row(ic('<rect x="2" y="2" width="42" height="18" rx="5" class="stbox"/><path d="M2 9V7a5 5 0 0 1 5-5h32a5 5 0 0 1 5 5v2z" class="sthead"/>'), [el('b', {}, 'State: '), 'one step of the task. Click it to edit. ', el('b', { class: 'kon' }, 'Bold'), ' outputs are on. ', el('i', { class: 'koff' }, 'Gray'), ' outputs are off.']),
       row(ic('<path d="M3 11h36" class="trline"/><path d="M36 7l7 4-7 4z" class="bmk"/>'), [el('b', {}, 'Arrow: '), 'moves to the next state the moment its condition is true. Drag from a state\'s ', el('b', {}, '+'), ' to draw one.']),
       row(ic('<rect x="2" y="3" width="42" height="16" rx="8" class="trlbl always"/>'), [el('b', {}, 'Dashed label: '), 'no condition. The arrow is taken on the next loop().']),
-      row(ic('<rect x="2" y="3" width="42" height="16" rx="8" class="trlbl"/><text x="23" y="15" class="trtxt"><tspan class="trord">1st</tspan></text>'), [el('b', {}, '1st, 2nd: '), 'when several arrows leave one state, the order they are checked. The first true one wins.']),
+      row(ic('<rect x="2" y="3" width="42" height="16" rx="8" class="trlbl"/><text x="23" y="15" class="trtxt"><tspan class="trord">1st</tspan></text>'), [el('b', {}, '1st, 2nd: '), 'the order in which the arrows from one state are checked. The first true condition takes priority.']),
       row(ic('<rect x="2" y="2" width="42" height="18" rx="5" class="stbox anybox"/>'), [el('b', {}, 'ANY_STATE: '), 'a dashed box. Its arrows are checked first, from every state. Add one from a machine\'s editor.']),
       row(ic('<rect x="2" y="2" width="42" height="18" rx="5" class="stbox" style="fill:#fff8e0;stroke:#b88600;stroke-width:2"/><path d="M2 9V7a5 5 0 0 1 5-5h32a5 5 0 0 1 5 5v2z" style="fill:#EAAA00"/>'), [el('b', {}, 'Gold: '), 'the current state during a simulation.']),
     );
@@ -6368,7 +6368,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
     box.append(field('Name', textIn(m.name, (v, h) => mut(() => m.name = v, { hist: h, insp: h }), { label: 'Machine name', clean: true, cls: 'mcin', max: 32 })));
     box.append(field('Start state', select(m.states.map(s => [s.id, s.name]), m.init || '', v => mut(() => m.init = v), { class: 'bsel selst' , 'aria-label': 'Start state' })));
     const outs = G.ownedOutputs(m);
-    box.append(el('p', { class: 'bexplain' }, 'A machine is one job. ', tokM(m.name), ` has ${m.states.length} state${m.states.length === 1 ? '' : 's'} and ${m.trans.length} arrow${m.trans.length === 1 ? '' : 's'}. ${outs.length ? `It controls ${outs.map(o => G.OUT_LABEL[o]).join(', ')}, and no other machine may use ${outs.length > 1 ? 'them' : 'it'}.` : 'It does not control any outputs yet.'} All machines run side by side, in this order, on every loop().`));
+    box.append(el('p', { class: 'bexplain' }, 'A machine controls one task. ', tokM(m.name), ` has ${m.states.length} state${m.states.length === 1 ? '' : 's'} and ${m.trans.length} arrow${m.trans.length === 1 ? '' : 's'}. ${outs.length ? `It controls ${outs.map(o => G.OUT_LABEL[o]).join(', ')}, and no other machine may use ${outs.length > 1 ? 'them' : 'it'}.` : 'It does not control any outputs yet.'} All machines run in parallel. Each pass of loop() updates them in this order.`));
     box.append(el('div', { class: 'bbar' },
       btn('+ State', () => addState(m)),
       btn(m.any ? 'Edit ANY_STATE' : '+ ANY_STATE', () => addAny(m), '', 'Arrows from ANY_STATE are checked first, whatever state the machine is in'),
@@ -6389,7 +6389,7 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
     if (!s.actions.length) al.append(el('div', { class: 'bmuted' }, G.ownedOutputs(m).length ? `Nothing added, so everything ${m.name} controls is off here.` : 'Nothing added yet.'));
     box.append(al, chips('Add', AKINDS, k => mut(() => s.actions.push(defaultAct(k, m, s)), { insp: true })));
     const outs = m.trans.filter(t => t.from === s.id);
-    box.append(H('Arrows out', outs.length > 1 ? 'checked in this order, first true one wins' : ''));
+    box.append(H('Arrows out', outs.length > 1 ? 'checked in this order, the first true condition takes priority' : ''));
     const tl = el('div', { class: 'blist' });
     outs.forEach((t, k) => {
       const to = G.stateById(m, t.to);
@@ -6419,8 +6419,8 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
   function inspAny(box, m) {
     setPopHead('ANY_STATE', ' in machine ', tokM(m.name));
     const outs = m.trans.filter(t => t.from === '*');
-    box.append(el('p', { class: 'bexplain' }, 'Arrows from ', tokS('ANY_STATE'), ' are checked first, on every loop(), whatever state machine ', tokM(m.name), ' is in. Use one for anything that must work from every state, such as returning to the start after the match. The arrow is skipped when the machine is already in its target state, so that state\'s timer does not keep restarting.'));
-    box.append(H('Arrows out', outs.length > 1 ? 'checked in this order, first true one wins' : ''));
+    box.append(el('p', { class: 'bexplain' }, 'Arrows from ', tokS('ANY_STATE'), ' are checked first, on every loop(), whatever state machine ', tokM(m.name), ' is in. Use one for a transition that must be available from every state, such as returning to the start after the match. The arrow is skipped when the machine is already in its target state, so that state\'s timer does not keep restarting.'));
+    box.append(H('Arrows out', outs.length > 1 ? 'checked in this order, the first true condition takes priority' : ''));
     const tl = el('div', { class: 'blist' });
     outs.forEach((t, k) => {
       const to = G.stateById(m, t.to);
@@ -7079,7 +7079,7 @@ K.bounceDemo = function (box, opt = {}) {
   if (opt.note) box.append(K.h('div', { class: 'lnote', html: K.md(opt.note) }));
   function draw() {
     const g = cv.ctx, span = slow ? 120 : 1200, a0 = N - span; cv.clear();
-    K.band(g, 10, 14, 540, 70, 'RAW CONTACT  (what the pin sees)'); K.band(g, 10, 104, 540, 70, 'readButton()  ' + (win ? `(debounced, ${win} ms)` : '(no debounce)'));
+    K.band(g, 10, 14, 540, 70, 'RAW CONTACT  (voltage at the pin)'); K.band(g, 10, 104, 540, 70, 'readButton()  ' + (win ? `(debounced, ${win} ms)` : '(no debounce)'));
     const sl = a => a.slice(a0);
     K.trace(g, sl(phys.a), { x: 14, y: 32, w: 532, h: 44, min: 0, max: 1, color: C.line2, lw: 1.5, step: true });
     K.trace(g, sl(raw.a), { x: 14, y: 32, w: 532, h: 44, min: 0, max: 1, color: C.navy, lw: 2, step: true });
@@ -7108,8 +7108,8 @@ K.bounceDemo = function (box, opt = {}) {
 add({
   id: 'robot', group: 'Setup', nav: 'me2110 robot(1)', title: 'me2110 robot(1);', keys: 'constructor object declare include pins',
   sig: 'me2110 robot(1);   // once, above setup()',
-  sum: 'Creates the robot object and sets every driver board pin to the right mode. Every other library call goes through this object, as in `robot.moveMotor(...)`.',
-  demoTitle: 'What happens at power on', demoHint: 'Replays the pin setup in order',
+  sum: 'Creates the robot object and configures the mode of every driver board pin. Every library function is called through this object, as in `robot.moveMotor(...)`.',
+  demoTitle: 'Pin configuration at power-up', demoHint: 'Replays the pin setup in order',
   demo(box) {
     const rows = [
       ['Motor 1', 'EN D33, IN1 D32, IN2 D28', 'OUTPUT'], ['Motor 2', 'EN D29, IN3 D31, IN4 D30', 'OUTPUT'],
@@ -7230,12 +7230,12 @@ add({
     'The activity LED (D23 for Motor 1, D22 for Motor 2) is solid for forward and blinks for reverse. The blink advances only inside `moveMotor()`, so it blinks only when the call runs on every pass of `loop()`.',
   ],
   watch: [
-    'Low speeds may not overcome friction. A loaded motor can hum and stay still below about 60 to 100. Find the lowest speed that moves the real mechanism.',
-    'With [[competitionMode|competition mode]] on, the motor stops within 20 ms of the track opening and resumes its last command when the track closes. Command it to stop when a run ends, or it restarts at the next match.',
-    'Forward depends on wiring. If forward runs backward, swap the motor leads or use `dir` 2 in code.',
-    'Reversing at full speed while moving stresses gears and draws high current. Stop briefly before reversing.',
+    'Low speed values may not overcome friction. A loaded motor can stall below a value of about 60 to 100. Measure the lowest speed value that moves the completed mechanism.',
+    'With [[competitionMode|competition mode]] on, the motor output turns off about 20 ms after the track opens and resumes its last command when the track closes. Command it to stop when a run ends, or it restarts at the next match.',
+    'The forward direction depends on the wiring. To reverse it, exchange the motor leads or use `dir` 2 in code.',
+    'Reversing a motor at full speed loads the gears and draws high current. Command a stop before reversing.',
   ],
-  trade: ['Speed 0 coasts. The motor stops softly but rolls on a little. For repeatable stops, slow down first, then stop.'],
+  trade: ['A speed value of 0 lets the motor coast to a stop. For a repeatable stopping position, reduce the speed before commanding 0.'],
   code: `#include <me2110.h>
 me2110 robot(1);
 
@@ -7330,7 +7330,7 @@ void loop() {
 add({
   id: 'competitionMode', group: 'Outputs', nav: 'competitionMode()', title: 'robot.competitionMode(true)', keys: 'gate track safety match start outputs blocked',
   sig: 'void competitionMode(bool enabled)\nbool competitionMode()',
-  sum: 'A safety gate in series with every output. Motors and MOSFETs run only while the track circuit is closed, whatever the sketch commands.',
+  sum: 'Enables the motor and MOSFET outputs only while the track circuit is closed, regardless of the commands in the sketch.',
   demoHint: 'Close the track, then try a short and a long dropout',
   demo(box) {
     let comp = true, track = 0, drop = 0, cmd = 1, t = 0, acc = 0, cand = false, candT = 0, gate = false, ang = 0;
@@ -7373,7 +7373,7 @@ add({
   returns: '`robot.competitionMode()` with no argument returns `true` when the gate is on.',
   how: [
     'Call `robot.competitionMode(true);` once in `setup()`. From then on, every driven output equals what the sketch commanded AND the track being closed. The library watches the track 1000 times per second on its own, so outputs stop within about 20 ms of the track opening, even if the sketch never calls `moveMotor()` or `digital()` again.',
-    'When the track closes again, every output returns to its last commanded state. A contact dropout causes a short pause, not a dead robot.',
+    'When the track closes again, every output returns to its last commanded state. A contact dropout pauses the outputs and does not end the run.',
     'The gate changes only after the track holds a new state for 20 ms. This filter is fixed and separate from [[debounceInputs|debounceInputs()]].',
     'The gate starts blocked. Outputs commanded in `setup()` wait until the track has been closed for 20 ms. Inputs, timers and sketch logic are never blocked.',
   ],
@@ -7441,19 +7441,19 @@ add({
   },
   params: [['pin', 'int', '1 to 9. 1 is the track circuit. Any other number returns 0.']],
   returns: '1 when closed, 0 when open. With [[debounceInputs|debouncing]] on, the debounced state.',
-  how: ['Each input idles HIGH through a pull-up resistor. Closing the switch connects the pin to GND and pulls it LOW. The library flips the reading so closed reads as 1.', 'The read takes about a microsecond and does not slow `loop()`.'],
+  how: ['Each input idles HIGH through a pull-up resistor. Closing the switch connects the pin to GND and pulls it LOW. The library inverts the reading, so a closed switch returns 1.', 'The read takes about a microsecond and does not slow `loop()`.'],
   table: { head: ['pin', 'Teensy', 'Notes'], rows: Object.entries(PINS).map(([n, [p, d]]) => [n, p, d]) },
   watch: [
     'Mechanical switches bounce for a few milliseconds as they close, so one press can read as several. See [[debounce|Debouncing]].',
     '`readButton()` reports the level, not the press. `if (robot.readButton(4) == 1) count++;` adds 1 on every pass while the switch is held. See [[edge|Edge detection]].',
-    'A disconnected switch reads 0 because of the pull-up. A broken wire looks like a switch that never closes. See [[timeouts|Timeouts and fail-safes]].',
+    'A disconnected switch reads 0 because of the pull-up. A cut wire gives the same reading as an open switch. See [[timeouts|Timeouts and fail-safes]].',
   ],
   code: `#include <me2110.h>
 me2110 robot(1);
 
 void setup() {
   robot.competitionMode(true);   // outputs run only while the track is closed
-  robot.debounceInputs(10);   // filter contact bounce
+  robot.debounceInputs(15);   // filter contact bounce
 }
 
 void loop() {
@@ -7552,7 +7552,7 @@ add({
     'Read each switch once at the top of `loop()` and store it in a variable. Two reads in one pass that are further apart than the window can still return different values.',
   ],
   watch: [
-    'Every change is delayed by the window. A 20 ms window adds 20 ms before the sketch sees a press.',
+    'Every change is delayed by the window. A 20 ms window adds 20 ms to the response to a press.',
     'Presses shorter than the window are ignored as bounce. With a window of 15, a press must last 16 ms or longer to count.',
     'A press that happens while the sketch is not reading that switch is not reported later. A switch read only in some states never returns a stale press from earlier in the run.',
     'With the window at 0, `readButton()` returns the pin as it reads at that instant, bounce included.',
@@ -7580,7 +7580,7 @@ add({
   id: 'readPOT', group: 'Inputs', nav: 'readPOT()', title: 'robot.readPOT()', keys: 'potentiometer knob analog dial a2 analogRead',
   sig: 'int readPOT()',
   sum: 'Reads the potentiometer on A2. Returns 0 to 1023 across the knob travel.',
-  demoHint: 'Turn the knob. Watch the threshold line.',
+  demoHint: 'Turn the knob. Compare the reading with the threshold line.',
   demo(box) {
     let ang = 135, noise = true, val = 512, prevAbove = null, flips = 0;
     const hist = K.hist(240, 512), cv = K.canvas(560, 170);
@@ -7616,7 +7616,7 @@ add({
   returns: '0 to 1023. 0 V reads 0 and 3.3 V reads 1023.',
   how: ['The pot divides the 3.3 V supply. The Teensy converts that voltage to a 10-bit number.', 'The read takes a few microseconds and does not slow `loop()`.'],
   watch: [
-    'Readings jitter by a few counts with the knob still. A test like `pot > 512` flickers when the knob sits near 512. Set the knob on 512 in the demo to see it. See [[hysteresis|Thresholds and hysteresis]].',
+    'Readings vary by a few counts while the knob is stationary. A comparison such as `pot > 512` changes repeatedly when the reading is near 512. Set the knob to 512 in the model to observe this. See [[hysteresis|Thresholds and hysteresis]].',
     'Use [[map|map()]] to turn the reading into a speed, and [[constrain|constrain()]] to keep the result in range.',
   ],
   code: `#include <me2110.h>
@@ -7696,7 +7696,7 @@ add({
   id: 'readUltrasonic', group: 'Inputs', nav: 'readUltrasonic()', title: 'robot.readUltrasonic()', keys: 'ultrasonic distance sonar echo cm rcwl -1 range sensor',
   sig: 'int readUltrasonic()',
   sum: 'Measures distance with the ultrasonic sensor. Returns centimeters, or -1 when no echo returns.',
-  demoHint: 'Animation slowed down a great deal',
+  demoHint: 'Animation runs slower than real time',
   demo(box) { return rangeDemo(box, 'us'); },
   returns: 'Distance in cm, about 2 to 400. **-1** when no echo arrives within 30 ms.',
   how: [
@@ -7705,9 +7705,9 @@ add({
     'The first call, and the first call after a pause of more than 200 ms, waits for a fresh echo: about 6 ms at 100 cm, up to 30 ms when nothing echoes. A sketch that reads the sensor once still gets a current value.',
   ],
   watch: [
-    '-1 is not a distance. `if (d < 20)` treats -1 as very close. Check `d >= 0` first, or use a filter that skips -1. See [[smooth|Smoothing and rejecting -1]].',
+    '-1 is not a distance. `if (d < 20)` is true for -1, the error value. Check `d >= 0` first, or use a filter that skips -1. See [[smooth|Smoothing sensor readings]].',
     'Soft, angled or narrow targets may not echo. Readings jump when the beam edge clips an object.',
-    'Two reads less than 60 ms apart return the same measurement. To average readings or count missed echoes, act once per measurement with [[ultrasonicReady|ultrasonicReady()]]. See [[smooth|Smoothing and rejecting -1]].',
+    'Two reads less than 60 ms apart return the same measurement. To average readings or count missed echoes, act once per measurement with [[ultrasonicReady|ultrasonicReady()]]. See [[smooth|Smoothing sensor readings]].',
   ],
   trade: ['Averaging several readings steadies the value but delays the response to a moving target.'],
   code: `#include <me2110.h>
@@ -7737,7 +7737,7 @@ add({
   id: 'readLIDAR', group: 'Inputs', nav: 'readLIDAR()', title: 'robot.readLIDAR()', keys: 'lidar tof time of flight vl53l0x distance mm laser i2c range sensor 8190',
   sig: 'int readLIDAR()',
   sum: 'Measures distance with the VL53L0X time-of-flight sensor. Returns millimeters.',
-  demoHint: 'Animation slowed down a great deal',
+  demoHint: 'Animation runs slower than real time',
   demo(box) { return rangeDemo(box, 'lidar'); },
   returns: 'Distance in mm, about 30 to 1000. **8190** when nothing reflects the light back: no target within about 1000 mm, the LIDAR version of no echo. **-1** when the sensor fails to start or a read times out.',
   how: [
@@ -7746,7 +7746,7 @@ add({
     'A sensor that is missing or stops answering returns -1. The library tries to start it again once per second, so a sensor plugged back in recovers without a power cycle.',
   ],
   watch: [
-    'Two reads less than 33 ms apart return the same measurement. To average readings or count failed ones, act once per measurement with [[ultrasonicReady|lidarReady()]]. See [[smooth|Smoothing and rejecting -1]].',
+    'Two reads less than 33 ms apart return the same measurement. To average readings or count failed ones, act once per measurement with [[ultrasonicReady|lidarReady()]]. See [[smooth|Smoothing sensor readings]].',
     'Treat both -1 and 8190 as "no reading". A test such as `lidar < 150` is false for 8190 but true for -1, so check for -1 first.',
     'Dark or shiny surfaces and bright light shorten the range.',
   ],
@@ -7946,7 +7946,7 @@ add({
   id: 'encoderCount', group: 'Encoder', nav: 'encoderCount()', title: 'robot.encoderCount()', keys: 'encoder count distance position travel baseline reset zero',
   sig: 'int encoderCount()',
   sum: 'Returns the encoder count since power on. Forward motion counts up and reverse counts down.',
-  demoHint: 'Move a set distance from wherever the cart starts',
+  demoHint: 'Move a set distance from any starting position',
   demo(box) {
     let count = 0, start = null, target = 600, moving = false, ang = 0, pos = 0;
     const cv = K.canvas(560, 120), msg = K.msg();
@@ -8061,7 +8061,7 @@ add({
   ],
   watch: [
     'Close the Arduino IDE Serial Monitor while the sandbox is connected. Only one program can hold the port.',
-    'A sketch stuck in `delay()` or a long `while` loop makes no library calls, so nothing is sent. The sandbox reports this as blocked, which is itself a useful clue.',
+    'A sketch blocked by `delay()` or a long `while` loop makes no library calls, so no data is sent. The sandbox reports the sketch as blocked.',
     'Telemetry reports the value the sketch last read. It never reads a sensor on its own, so it does not change the sketch\'s timing.',
     'Needs Chrome or Edge on a computer. On the competition track there is no USB host, so nothing is ever sent.',
   ],
@@ -8093,7 +8093,7 @@ add({
   sum: 'Shows a global number, bool or enum in the Logic Sandbox while the robot runs. Up to 16. Library v1.2.0, with [[telemetry|telemetry()]] on.',
   params: [['name', 'text in quotes', 'The label the sandbox shows. Use the variable\'s own name so the sandbox can match it to the sketch.'], ['variable', 'global variable', 'An int, long, float, bool or enum variable. Not a String, array or struct.']],
   how: [
-    'Call in `setup()`, once per variable. The library remembers where the variable lives. It sends every change of a bool or enum. A number that keeps changing is sent at most every 20 ms, and its latest value always follows.',
+    'Call in `setup()`, once per variable. The library stores the address of the variable. It sends every change of a bool or enum. A number that keeps changing is sent at most every 20 ms, and its latest value always follows.',
     'Enums show by member name, such as `FORWARD`, when the sketch is open in the sandbox. Without the sketch, the Hardware tab can name the states: type a name for each value, or paste the enum line.',
     'An enum variable becomes a state row on the timeline of the Logic Sandbox Hardware view, named from the enum in the sketch on the Code page.',
   ],
@@ -8109,7 +8109,7 @@ int presses = 0;
 bool armed = false;
 
 void setup() {
-  robot.debounceInputs(10);      // a switch must hold steady 10 ms to count
+  robot.debounceInputs(15);      // a switch must hold steady 15 ms to count
   robot.telemetry(true);
   robot.watch("presses", presses);
   robot.watch("armed", armed);
@@ -8132,7 +8132,7 @@ add({
   id: 'millis', group: 'Arduino basics', nav: 'millis()', title: 'millis()', keys: 'time timer elapsed clock unsigned long non-blocking',
   sig: 'unsigned long millis()',
   sum: 'Returns the milliseconds since power on. Subtracting a stored start time gives elapsed time without stopping the sketch.',
-  demoHint: 'Store a start time, then watch the elapsed time grow',
+  demoHint: 'Store a start time, then observe the elapsed time',
   demo(box) {
     let now = 0, start = null, limit = 2000;
     const cv = K.canvas(560, 120), sN = K.stat('millis()', '0'), sS = K.stat('start', '·'), sE = K.stat('millis() - start', '·'), sC = K.stat('millis() - start >= 2000', '·');
@@ -8157,10 +8157,10 @@ add({
     };
   },
   returns: 'Milliseconds since power on, as an `unsigned long`.',
-  how: ['Store `millis()` when something starts, then test `millis() - start >= duration` on every pass. The sketch keeps running and reading inputs while it waits.'],
+  how: ['Store `millis()` when an event starts, then test `millis() - start >= duration` on every pass. The sketch keeps running and reading inputs while it waits.'],
   watch: [
     'Store times in `unsigned long` variables. An `int` overflows after about 32 seconds.',
-    'Write the test as `millis() - start >= duration`. This form stays correct even when the clock wraps around after 49 days.',
+    'Write the test as `millis() - start >= duration`. This form remains correct when the counter overflows after about 49 days.',
     'Reset `start` each time a new timed step begins, or the timer measures from an older event.',
   ],
   code: `#include <me2110.h>
@@ -8192,8 +8192,8 @@ void loop() {
 add({
   id: 'delay', group: 'Arduino basics', nav: 'delay()', title: 'delay(ms)', keys: 'wait pause blocking sleep',
   sig: 'void delay(unsigned long ms)',
-  sum: 'Stops the sketch for a number of milliseconds. Nothing else runs during the wait, including input reads.',
-  demoHint: 'Tap the switch while loop() is stuck in delay()',
+  sum: 'Stops the sketch for a number of milliseconds. No other statement in `loop()` executes during the delay, including input reads.',
+  demoHint: 'Press the switch while delay() blocks loop()',
   demo(box) {
     let D = 400, t = 0, pressed = false, inPress = false, pressSeen = false, phase = 0, taps = 0, missed = 0;
     const N = 3000, sw = K.hist(N, 0), rd = K.hist(N, null), dl = K.hist(N, 0);
@@ -8224,13 +8224,13 @@ add({
     };
   },
   params: [['ms', 'unsigned long', 'Milliseconds to wait.']],
-  how: ['`delay()` is fine in `setup()` and in tiny test sketches. In a robot sketch it freezes every other job: switches are not read, timers do not advance in other code, and motors keep their last command.'],
+  how: ['`delay()` is acceptable in `setup()` and in single-function test sketches. In a robot sketch it blocks every other task: switches are not read, timers are not checked, and motors keep their last command.'],
   watch: [
     'A switch tap shorter than the delay can be missed completely.',
     'Outputs keep their last command for the whole delay. A motor started before `delay(2000)` runs the full 2 s even if a limit switch closes 100 ms in.',
     'Use [[millis|millis()]] timers and a [[statemachine|state machine]] to wait without stopping the sketch.',
   ],
-  trade: ['Simple to read for a single step, but the sketch can do only one thing at a time.'],
+  trade: ['The code for a single step is short, but the sketch can execute only one task at a time.'],
   code: `#include <me2110.h>
 me2110 robot(1);
 
@@ -8250,14 +8250,14 @@ void loop() {
 `,
   script: [{ ref: 'match', t: 2.3, input: 'B4', action: 'pulse', dur: 300 }],
   scriptNote: 'The input script taps switch 4 for 300 ms, 2.3 s into the match. The sketch misses it, and Findings flags the delay.',
-  builder: { text: 'The Builder has no delay action on purpose. A state waits with an **After** condition while every other machine keeps running.' },
+  builder: { text: 'The Builder has no delay action. A state waits with an **After** condition while every other machine keeps running.' },
   see: ['millis', 'loop', 'timing'],
 });
 
 add({
   id: 'serial', group: 'Arduino basics', nav: 'Serial.print()', title: 'Serial.begin(), print(), println()', keys: 'serial monitor print debug println output text',
   sig: 'Serial.begin(9600);\nSerial.print(value);\nSerial.println(value);',
-  sum: 'Sends text to the Serial Monitor. The main tool for seeing what a sketch is doing.',
+  sum: 'Sends text to the Serial Monitor. Use it to inspect variables and program flow.',
   demoHint: 'Compare how many lines each approach prints',
   demo(box) {
     let mode = 'every', sw = 0, last = 0, timer = 0, lines = 0, rateT = 0, rate = 0, t = 0;
@@ -8280,10 +8280,10 @@ add({
       },
     };
   },
-  how: ['`Serial.begin(9600)` goes in `setup()`. `print()` writes text or a number, and `println()` does the same and ends the line.', 'Printing a label first makes the monitor readable: `Serial.print("pot "); Serial.println(pot);`'],
+  how: ['`Serial.begin(9600)` goes in `setup()`. `print()` writes text or a number, and `println()` does the same and ends the line.', 'Print a label before each value to identify it: `Serial.print("pot "); Serial.println(pot);`'],
   watch: [
     'Printing on every pass sends about a thousand lines per second. The monitor becomes unreadable and each print costs loop time. Print on a change or on a [[millis|millis()]] timer.',
-    'Print inside an interrupt handler stalls the Teensy. See [[doEncoder|doEncoder()]].',
+    'Printing inside an interrupt handler blocks the Teensy. See [[doEncoder|doEncoder()]].',
     'Close the Arduino Serial Monitor before uploading if the upload fails to find the port.',
   ],
   code: `#include <me2110.h>
@@ -8353,7 +8353,7 @@ add({
   sum: 'Rescales a number from one range to another, such as a pot reading of 0 to 1023 into a motor speed of 0 to 255.',
   demo(box) { mapDemo(box, 'map'); },
   returns: 'The rescaled value as a whole number. Fractions are dropped.',
-  watch: ['`map()` does not clamp. A value outside the input range produces a result outside the output range. Follow it with [[constrain|constrain()]] when the result must stay in range.', 'Reversed ranges work: `map(pot, 0, 1023, 255, 0)` turns the knob direction around.'],
+  watch: ['`map()` does not clamp. A value outside the input range produces a result outside the output range. Follow it with [[constrain|constrain()]] when the result must stay in range.', 'Reversed ranges work: `map(pot, 0, 1023, 255, 0)` reverses the direction of the knob.'],
   code: `#include <me2110.h>
 me2110 robot(1);
 
@@ -8377,7 +8377,7 @@ add({
   sum: 'Limits a number to a range. Values below `low` become `low`, and values above `high` become `high`.',
   demo(box) { mapDemo(box, 'constrain'); },
   returns: '`x` limited to the range from `low` to `high`.',
-  watch: ['`moveMotor()` already clamps speed to 0 to 255, but constraining in the sketch keeps variables, printouts and comparisons honest.'],
+  watch: ['`moveMotor()` already clamps speed to 0 to 255, but constraining in the sketch keeps variables, printed values and comparisons within the valid range.'],
   code: `#include <me2110.h>
 me2110 robot(1);
 
@@ -8439,9 +8439,9 @@ function codePanel(lines) {
 
 // ------------------------------------------------------------------ Sketch structure
 add({
-  id: 'loop', group: 'Sketch structure', title: 'How loop() runs', keys: 'loop rate speed blocking budget pass frequency reaction',
-  sum: '`loop()` runs from top to bottom, then starts again, as fast as the code inside allows. Every slow call makes the whole sketch slower to react.',
-  demoTitle: 'Loop budget', demoHint: 'Add calls to loop() and watch the pass time',
+  id: 'loop', group: 'Sketch structure', title: 'Loop execution', keys: 'loop rate speed blocking budget pass frequency reaction',
+  sum: '`loop()` runs from top to bottom, then repeats. The execution time of one pass sets how quickly the sketch responds to an input.',
+  demoTitle: 'Loop timing budget', demoHint: 'Add function calls to loop() and compare the pass time',
   demo(box) {
     const items = [
       ['btn', 'readButton() × 4', 0.004, true], ['pot', 'readPOT()', 0.02, true], ['ser', 'Serial.println() every pass', 0.03, false],
@@ -8456,7 +8456,7 @@ add({
       const parts = [['base', 0.01]].concat(items.filter(i => on[i[0]]).map(i => [i[0], i[2]]));
       const pass = parts.reduce((a, p) => a + p[1], 0);
       const g = cv.ctx; cv.clear(); const span = 200, x0 = 12, w = 536, X = t => x0 + t / span * w;
-      K.band(g, 10, 12, 540, 62, 'FIRST 200 ms AFTER POWER ON');
+      K.band(g, 10, 12, 540, 62, 'FIRST 200 ms AFTER POWER-UP');
       if (pass < 0.5) { g.fillStyle = C.goodbg; g.fillRect(x0, 28, w, 38); K.text(g, `${Math.round(span / pass).toLocaleString()} passes in 200 ms: every input is read many times per millisecond`, 280, 47, { align: 'center', size: 11.5, weight: 600, color: C.good }); }
       else {
         let t = 0, k = 0;
@@ -8477,14 +8477,14 @@ add({
     draw();
   },
   how: [
-    'A sketch does nothing between passes. Each input is read only when the line that reads it runs, so the time for one pass is the longest a sketch can take to notice a change.',
-    'Most calls finish in microseconds. `delay()` and `while` loops that wait for something hold up the whole sketch. The distance sensors do not: since library v1.3.0 they return the latest finished measurement without waiting.',
+    'Each input is read only when its line of code executes. The time for one pass is therefore the maximum delay before the sketch detects a change.',
+    'Most calls finish in microseconds. `delay()` and `while` loops that wait for an event block the entire sketch. The distance sensor functions do not block. In library v1.3.0 they return the most recent completed measurement.',
     'The sandbox counts at least 1 ms per pass, so a fast sketch shows about 1000 passes per second. Real hardware runs a short loop many times faster.',
   ],
   watch: [
-    'A switch tap shorter than one pass can fall between two reads and be missed. [[debounceInputs|debounceInputs()]] closes that gap: with a window set, a press that came and went between two reads is still reported once.',
-    'A distance sensor has a new measurement about every 60 ms (ultrasonic) or 33 ms (LIDAR). Reading it more often is harmless and returns the same value.',
-    'Printing on every pass floods the Serial Monitor. See [[serial|Serial.print()]].',
+    'A switch tap shorter than one pass can fall between two reads and be missed. [[debounceInputs|debounceInputs()]] prevents this. With a window set, a press that occurs between two reads is still reported once.',
+    'A distance sensor has a new measurement about every 60 ms (ultrasonic) or 33 ms (LIDAR). More frequent reads return the same value.',
+    'Printing on every pass produces more lines than the Serial Monitor can display legibly. See [[serial|Serial.print()]].',
   ],
   code: `#include <me2110.h>
 me2110 robot(1);
@@ -8518,8 +8518,8 @@ void loop() {
 });
 
 add({
-  id: 'timing', group: 'Sketch structure', title: 'Doing several things at once', keys: 'millis non-blocking multitask timers concurrent delay blink',
-  sum: 'Each job keeps its own start time and checks `millis()` on every pass. No job waits, so every job runs on time and inputs stay responsive.',
+  id: 'timing', group: 'Sketch structure', title: 'Non-blocking timing', keys: 'millis non-blocking multitask timers concurrent delay blink',
+  sum: 'Non-blocking timing runs several tasks in one loop. Each task stores its own start time and checks `millis()` on every pass. No task blocks the others, so every task runs on schedule and inputs are read on every pass.',
   demoHint: 'Switch between the two versions and hold the button',
   demo(box) {
     let mode = 'millis', t = 0, b = 0, l1 = 0, l2 = 0, l3 = 0, t1 = 0, t2 = 0, pc = 0, wait = 0, pressAt = null, lag = null;
@@ -8553,8 +8553,8 @@ add({
       },
     };
   },
-  how: ['Give every timed job its own `unsigned long` start variable. On each pass, check whether enough time has passed. If it has, do the job and store a new start time. If not, move on.', 'This is the same idea a [[statemachine|state machine]] uses: each state checks its own exit conditions and returns right away.'],
-  watch: ['Every timer needs its own start variable. Sharing one start time between two jobs ties them together again.', 'Check timers with `millis() - start >= interval`, never `millis() == start + interval`. An exact match can be skipped when a pass takes longer than 1 ms.'],
+  how: ['Give every timed task its own `unsigned long` start variable. On each pass, compare the elapsed time with the interval. If the interval has passed, execute the task and store a new start time. Otherwise, continue to the next task.', 'A [[statemachine|state machine]] uses the same method: each state checks its exit conditions and returns immediately.'],
+  watch: ['Every timer needs its own start variable. Two tasks that share one start time cannot run independently.', 'Check timers with `millis() - start >= interval`, never `millis() == start + interval`. An exact match can be skipped when a pass takes longer than 1 ms.'],
   code: `#include <me2110.h>
 me2110 robot(1);
 
@@ -8582,7 +8582,7 @@ void loop() {
 }
 `,
   script: [{ ref: 'match', t: 1, input: 'B4', action: 'on' }, { ref: 'match', t: 2, input: 'B4', action: 'off' }],
-  builder: { text: 'Every machine in a diagram is an independent job. Each one checks its own arrows on every pass, so two machines never wait for each other. See [[parallel|Machines side by side]].' },
+  builder: { text: 'Every machine in a diagram is an independent task. Each one checks its own transitions on every pass, so two machines never wait for each other. See [[parallel|Parallel state machines]].' },
   see: ['millis', 'delay', 'parallel'],
 });
 
@@ -8598,7 +8598,7 @@ const SM_ARROWS = [
 ];
 add({
   id: 'statemachine', group: 'State machines', title: 'State machines', keys: 'state machine switch case enum flowchart diagram states transitions',
-  sum: 'A state machine splits a robot task into named steps. One variable holds the current step, and each pass of `loop()` checks only that step\'s ways out.',
+  sum: 'A state machine divides a robot task into named states. One variable stores the current state, and each pass of `loop()` checks only the exit conditions of that state.',
   demoHint: 'Close the track, then press switch 4',
   demo(box) {
     let state = 'IDLE', since = 0, t = 0, track = 0, tChange = 0, sw = 0, ang = 0;
@@ -8627,14 +8627,14 @@ add({
     };
   },
   how: [
-    'A **state** is one step the robot is doing or waiting in, such as {{DRIVE}} or {{PUSH}}. Name states with verbs or conditions so the diagram reads like a plan.',
-    'A **transition** (arrow) is a way out of a state, with the condition that triggers it. Each pass checks only the arrows leaving the current state.',
-    'Each state has its **outputs**: the motor runs while the machine is in {{DRIVE}}. One-time **entry actions** run once, as the state begins: record the start time, add to a count, print a message. The state then waits for one of its arrows to fire.',
-    'Nothing in a state machine waits with `delay()` or `while`. Each pass is quick, so other machines and inputs keep working. See [[parallel|Machines side by side]].',
+    'A **state** is one step of the task, such as {{DRIVE}} or {{PUSH}}. Name states with verbs or conditions so the diagram describes the task.',
+    'A **transition** (arrow) is a change from one state to another, with the condition that triggers it. Each pass checks only the arrows leaving the current state.',
+    'Each state has its **outputs**: the motor runs while the machine is in {{DRIVE}}. One-time **entry actions** run once, as the state begins: record the start time, add to a count, print a message. The state then remains active until one of its transition conditions is true.',
+    'Nothing in a state machine waits with `delay()` or `while`. Each pass is short, so other machines continue to run and inputs are read on every pass. See [[parallel|Parallel state machines]].',
   ],
-  steps: ['List the steps the robot goes through, in order. Each step becomes a state.', 'For each state, write what the outputs do and what ends the state.', 'Draw an arrow for every way a state can end, including timeouts and faults.', 'Check every waiting state for a way out if the expected event never happens. See [[timeouts|Timeouts and fail-safes]].'],
-  watch: ['Record the state start time on entry, not on every pass. A timer reset on every pass never runs out.', 'When several arrows leave one state, the first one checked wins. Put the most important arrow first.'],
-  trade: ['More lines than a straight sequence of commands with `delay()`, but each state stays short, and adding a step or a fault path does not disturb the others.'],
+  steps: ['List the steps the robot goes through, in order. Each step becomes a state.', 'For each state, write what the outputs do and what ends the state.', 'Draw an arrow for every exit condition, including timeouts and faults.', 'Verify that every waiting state has an exit if the expected event does not occur. See [[timeouts|Timeouts and fail-safes]].'],
+  watch: ['Record the state start time on entry, not on every pass. A timer that is reset on every pass never expires.', 'When several arrows leave one state, the first true condition checked takes priority. Check the highest-priority condition first.'],
+  trade: ['More lines than a straight sequence of commands with `delay()`, but each state stays short, and a new state or fault transition does not change the others.'],
   code: `#include <me2110.h>
 me2110 robot(1);
 
@@ -8656,7 +8656,7 @@ void enter(State next) {
 void setup() {
   robot.competitionMode(true);   // outputs run only while the track is closed
   Serial.begin(9600);
-  robot.debounceInputs(10);
+  robot.debounceInputs(15);
 }
 
 void loop() {
@@ -8707,8 +8707,8 @@ void loop() {
 });
 
 add({
-  id: 'parallel', group: 'State machines', title: 'Machines side by side', keys: 'parallel concurrent multiple machines while blocking two machines',
-  sum: 'Separate jobs get separate state machines. `loop()` runs one pass of each machine in turn, so a machine that is waiting never holds up the others.',
+  id: 'parallel', group: 'State machines', title: 'Parallel state machines', keys: 'parallel concurrent multiple machines while blocking two machines',
+  sum: 'Independent tasks use separate state machines. `loop()` runs one pass of each machine in turn, so a waiting machine does not block the others.',
   demoHint: 'Compare two machines with a while() wait',
   demo(box) {
     let mode = 'sm', t = 0, sw = 0, d = 'WAIT', dS = 0, bl = 'OFF', bS = 0, pc = 'wait', wt = 0;
@@ -8737,12 +8737,12 @@ add({
         drawSM(g, BN, [{ from: 'OFF', to: 'ON', bend: .25 }, { from: 'ON', to: 'OFF', bend: .25 }], bl, null);
         K.led(g, 470, 146, 12, bl === 'ON', C.buzz); K.text(g, 'DO2', 490, 146, { size: 11, color: C.text3 });
         g.strokeStyle = C.line; g.beginPath(); g.moveTo(10, 96); g.lineTo(550, 96); g.stroke();
-        msg.set(mode === 'sm' ? 'Both machines advance on every pass. BLINK keeps its 300 ms rhythm whatever DRIVE is doing.' : (blinkRan ? 'The blink code runs once per cycle, between the waits.' : `BLINK is frozen. \`loop()\` is stuck inside ${pc === 'wait' ? 'the while() waiting for switch 4' : 'a delay()'} and never reaches the blink code.`), mode === 'sm' ? 'good' : 'bad');
+        msg.set(mode === 'sm' ? 'Both machines advance on every pass. BLINK keeps its 300 ms rhythm whatever DRIVE is doing.' : (blinkRan ? 'The blink code runs once per cycle, between the waits.' : `BLINK is blocked. \`loop()\` is waiting inside ${pc === 'wait' ? 'the while() waiting for switch 4' : 'a delay()'} and never reaches the blink code.`), mode === 'sm' ? 'good' : 'bad');
       },
     };
   },
-  how: ['Give each mechanism or job its own machine: one for driving, one for an arm, one for a status light. `loop()` calls each machine\'s run function once per pass.', 'Machines coordinate by checking each other\'s state. "ARM waits until DRIVE is in {{STOP}}" is a condition like any other.'],
-  watch: ['Never let a machine wait with `while` or `delay()`. One blocked machine blocks every machine.', 'Give each output exactly one machine that controls it. Two machines driving the same motor fight each other.'],
+  how: ['Give each mechanism its own machine: one for driving, one for an arm, one for a status light. `loop()` calls each machine\'s run function once per pass.', 'Machines coordinate by checking each other\'s state. "ARM waits until DRIVE is in {{STOP}}" is a standard transition condition.'],
+  watch: ['Do not wait inside a machine with `while` or `delay()`. One blocked machine blocks every machine.', 'Give each output exactly one machine that controls it. Two machines that command the same motor overwrite each other on every pass.'],
   code: `#include <me2110.h>
 me2110 robot(1);
 
@@ -8804,14 +8804,14 @@ void loop() {
 
 // ------------------------------------------------------------------ Inputs
 add({
-  id: 'edge', group: 'Reading inputs', title: 'Edge detection: counting presses', keys: 'rising edge falling edge leading edge press count once level trigger',
+  id: 'edge', group: 'Reading inputs', title: 'Rising and falling edges', keys: 'rising edge falling edge leading edge press count once level trigger',
   sum: 'A switch reads 1 for as long as it is held. To act once per press, watch for the moment the reading changes from 0 to 1: the rising edge.',
-  demoHint: 'Hold the switch and compare the two counters',
+  demoHint: 'Hold the switch and compare the level count with the edge count',
   demo(box) {
     let sw = 0, last = 0, level = 0, edges = 0, presses = 0, deb = true, t = 0, acc = 0, physPrev = 0;
-    const contact = K.contact(3, 8), db = K.debouncer(10), N = 1500, hr = K.hist(N, 0), he = K.hist(N, 0);
+    const contact = K.contact(3, 8), db = K.debouncer(15), N = 1500, hr = K.hist(N, 0), he = K.hist(N, 0);
     const cv = K.canvas(560, 130), sP = K.stat('Actual presses', '0'), sL = K.stat('Level count', '0'), sE = K.stat('Edge count', '0');
-    const dT = K.toggle({ label: 'Debounce 10 ms', value: true, on: v => { deb = v; } });
+    const dT = K.toggle({ label: 'Debounce 15 ms', value: true, on: v => { deb = v; } });
     box.append(cv.el, K.row(K.hold('Hold switch 4', () => { sw = 1; }, () => { sw = 0; }), dT.el, K.btn('Reset', () => { level = edges = presses = 0; })), h('div', { class: 'lsplit2' },
       h('div', { class: 'lmini', html: K.md('**Level:** `if (readButton(4) == 1) count++;`') + '<br>' + K.md('Adds 1 on every pass while held.') }),
       h('div', { class: 'lmini', html: K.md('**Edge:** `if (b == 1 && lastB == 0) count++;`') + '<br>' + K.md('Adds 1 only when open changes to closed.') })), K.stats(sP, sL, sE));
@@ -8834,7 +8834,7 @@ add({
     };
   },
   how: ['Store last pass\'s reading in a variable. A rising edge is "closed now, open last pass". A falling edge is "open now, closed last pass", which marks a release.', 'Update the stored reading at the end of every pass, whether or not an edge happened.'],
-  watch: ['Without debouncing, one press bounces into several edges. Turn off the debounce in the demo to see the edge count jump. See [[debounce|Debouncing]].', 'The stored reading must survive between passes. Declare it above `setup()`, not inside `loop()`.'],
+  watch: ['Without debouncing, one press produces several edges. Turn off debouncing in the model to compare the edge count. See [[debounce|Debouncing]].', 'The stored reading must persist between passes. Declare it above `setup()`, not inside `loop()`.'],
   code: `#include <me2110.h>
 me2110 robot(1);
 
@@ -8844,7 +8844,7 @@ int presses = 0;
 void setup() {
   robot.competitionMode(true);   // outputs run only while the track is closed
   Serial.begin(9600);
-  robot.debounceInputs(10);
+  robot.debounceInputs(15);
 }
 
 void loop() {
@@ -8879,11 +8879,11 @@ add({
   sum: 'Switch contacts bounce open and closed for a few milliseconds when they move. Debouncing waits for the reading to settle before accepting a change.',
   demoHint: 'Hold the switch with debouncing off, then on',
   demo(box) { return K.bounceDemo(box, { window: 0, note: 'Set the window to 0 and press a few times: the raw count climbs by several per press. Then set 10 to 20 ms.' }); },
-  how: ['Three ways to debounce, all based on the same idea of waiting for a steady reading:'],
+  how: ['Three debouncing methods wait for a constant reading or ignore the bounce period:'],
   steps: [
     '**Library:** `robot.debounceInputs(15);` in `setup()` filters every switch inside [[debounceInputs|readButton()]].',
     '**Held for:** require the reading to stay the same for a time before acting. Good for the track and for limit switches. The sketch below does this by hand.',
-    '**Lockout:** after accepting a press, ignore the switch for a short time. Simple, but releases still bounce.',
+    '**Lockout:** after accepting a press, ignore the switch for a short time. This method is short to code, but release bounce is not filtered.',
   ],
   watch: ['Debouncing delays every change by the window. Keep windows short, 10 to 20 ms, for switches the robot must react to quickly.', 'Long held-for times (100 ms or more) also reject brief dropouts, which suits the track circuit.'],
   trade: ['Longer windows reject more bounce and noise but add delay and ignore short taps.'],
@@ -8919,7 +8919,7 @@ void loop() {
 }
 `,
   script: [{ ref: 'match', t: 1, input: 'B4', action: 'pulse', dur: 300 }, { ref: 'match', t: 2, input: 'B4', action: 'pulse', dur: 300 }],
-  scriptNote: 'Contact bounce is on by default in the sandbox, so this sketch sees real bounce.',
+  scriptNote: 'Contact bounce is on by default in the sandbox, so this sketch reads contact bounce.',
   builder: {
     text: 'Two tools: the **Debounce switches** setting filters every switch, and the **for** time on a Switch or Track condition requires the input to hold. The pattern below counts presses that hold for 20 ms with the global debounce turned off.',
     make: G => G.example('Pattern: held-for debounce', 'Counts switch 4 presses that stay closed for 20 ms. The global debounce setting is off, so the held-for time does the filtering.', {
@@ -8936,9 +8936,9 @@ void loop() {
 });
 
 add({
-  id: 'smooth', group: 'Reading inputs', title: 'Smoothing and rejecting -1', keys: 'average moving average filter noise -1 failed read reject dropout smoothing median',
-  sum: 'Sensor readings jitter, and distance sensors return -1 when a read fails. A moving average of the last few good readings gives a steadier value.',
-  demoHint: 'Turn up the dropouts, then turn off "skip -1"',
+  id: 'smooth', group: 'Reading inputs', title: 'Smoothing sensor readings', keys: 'average moving average filter noise -1 failed read reject dropout smoothing median',
+  sum: 'Sensor readings contain noise, and distance sensors return -1 when a measurement fails. A moving average of the most recent valid readings reduces the noise.',
+  demoHint: 'Increase the failed reads, then turn off "Skip -1 readings"',
   demo(box) {
     let target = 60, noise = 2, drop = 8, n = 5, skip = true, acc = 0, cur = 60, fails = 0;
     const N = 170, raw = K.hist(N, null), avg = K.hist(N, null), tru = K.hist(N, null), buf = [];
@@ -8975,12 +8975,12 @@ add({
     };
   },
   how: [
-    'A moving average keeps the last few readings in an array and returns their mean. Each new reading replaces the oldest.',
-    'A failed read (-1) is not a distance. Averaging it in drags the result toward zero, which looks like an object suddenly very close. Skip -1 readings instead of storing them.',
-    'If every recent read fails, there is no distance to report. Return -1 so the rest of the sketch can treat it as "no reading".',
+    'A moving average stores the most recent readings in an array and returns their mean. Each new reading replaces the oldest.',
+    'A failed read (-1) is not a distance. Including it in the average lowers the result, which falsely indicates a closer object. Discard -1 readings instead of storing them.',
+    'If every recent measurement fails, no valid distance exists. Return -1 so the rest of the sketch can identify the missing reading.',
   ],
-  watch: ['Averaging delays the response. With 5 readings, a step change takes about 5 readings to show fully. At one reading every 60 ms, that is 300 ms.', 'Take one reading per measurement. The ultrasonic sensor has a new measurement about every 60 ms and the LIDAR about every 33 ms. Reads closer together return the same value, and an average of copies smooths nothing. [[ultrasonicReady|ultrasonicReady() and lidarReady()]] are true once for each new one.', 'Check for -1 before any comparison, with or without smoothing: `if (d >= 0 && d < 20)`.'],
-  trade: ['More readings: steadier, slower. Fewer readings: faster, noisier.', 'A median of 3 or 5 readings rejects single wild readings better than an average and keeps sharp steps, at the cost of a sort.'],
+  watch: ['Averaging delays the response. With 5 readings, a step change takes about 5 readings to show fully. At one reading every 60 ms, that is 300 ms.', 'Take one reading per measurement. The ultrasonic sensor has a new measurement about every 60 ms and the LIDAR about every 33 ms. Reads closer together return the same value, and an average of identical values does not reduce noise. [[ultrasonicReady|ultrasonicReady() and lidarReady()]] are true once for each new one.', 'Check for -1 before any comparison, with or without smoothing: `if (d >= 0 && d < 20)`.'],
+  trade: ['More readings reduce noise and increase delay. Fewer readings reduce delay and pass more noise.', 'A median of 3 or 5 readings rejects a single outlier better than an average and preserves step changes, but requires sorting the readings.'],
   code: `#include <me2110.h>
 me2110 robot(1);
 
@@ -9040,8 +9040,8 @@ void loop() {
 
 add({
   id: 'hysteresis', group: 'Reading inputs', title: 'Thresholds and hysteresis', keys: 'threshold hysteresis chatter flicker two thresholds deadband schmitt',
-  sum: 'A noisy reading near a single threshold crosses it back and forth, so the output flickers. Two thresholds, one to switch on and one to switch off, hold the output steady.',
-  demoHint: 'Park the object near 20 cm and compare the three methods',
+  sum: 'A noisy reading near a single threshold crosses it repeatedly, so the output switches on and off. Hysteresis uses two thresholds, one to switch on and one to switch off, and keeps the output constant between them.',
+  demoHint: 'Set the object distance near 20 cm and compare the three methods',
   demo(box) {
     let base = 20, mode = 'one', out = 0, flips = 0, acc = 0, t = 0, since = 0, cand = 0;
     const N = 200, sig = K.hist(N, null), o = K.hist(N, null);
@@ -9072,9 +9072,9 @@ add({
       },
     };
   },
-  how: ['**Two thresholds** (hysteresis): switch on below the low threshold and off above the high one. Between them, keep the previous output. The gap must be wider than the noise.', '**Held for**: accept a change only after the reading stays past the threshold for a time. Simple to add, at the cost of a delay.'],
-  watch: ['A single threshold works when the reading moves through it quickly. It fails when the reading lingers near it, which is common at a target distance or a set knob position.'],
-  trade: ['A wider gap is steadier but less precise about where the switch happens.'],
+  how: ['**Two thresholds** (hysteresis): switch on below the low threshold and off above the high one. Between them, keep the previous output. The hysteresis band between them must be wider than the noise.', '**Held for**: accept a change only after the reading stays past the threshold for a time. This method adds a delay equal to the hold time.'],
+  watch: ['A single threshold is sufficient when the reading crosses it once. It is not sufficient when the reading remains near it, which is common at a target distance or a fixed knob position.'],
+  trade: ['A wider hysteresis band rejects more noise but reduces the precision of the switching point.'],
   code: `#include <me2110.h>
 me2110 robot(1);
 
@@ -9095,7 +9095,7 @@ void loop() {
   script: [{ ref: 'match', t: 1, input: 'US', action: 'ramp', value: 10, dur: 4000 }, { ref: 'match', t: 6, input: 'US', action: 'ramp', value: 40, dur: 4000 }],
   scriptNote: 'The input script moves a target in to 10 cm and back out to 40 cm. DO1 switches once each way.',
   builder: {
-    text: 'Two states give hysteresis for free: {{FAR}} moves to {{NEAR}} when the distance drops below 18, and {{NEAR}} moves back only when it rises above 22.',
+    text: 'Two states provide hysteresis: {{FAR}} moves to {{NEAR}} when the distance drops below 18, and {{NEAR}} moves back only when it rises above 22.',
     make: G => G.example('Pattern: two thresholds', 'DO1 turns on in NEAR. FAR moves to NEAR below 18 cm, and NEAR returns to FAR only above 22 cm, so noise near 20 cm does not flicker the output.', {
             machines: [{ name: 'Range', states: [['Far', 40, 40], ['Near', 280, 40, [{ k: 'dout', o: 'D1' }]]], trans: [['Far', 'Near', [{ k: 'sensor', s: 'us', op: '<', val: 18 }]], ['Near', 'Far', [{ k: 'sensor', s: 'us', op: '>', val: 22 }]]] }],
       script: [{ ref: 'match', t: 1, input: 'US', action: 'ramp', value: 10, dur: 4000 }, { ref: 'match', t: 6, input: 'US', action: 'ramp', value: 40, dur: 4000 }],
@@ -9112,8 +9112,8 @@ const TO_N = [
 ];
 add({
   id: 'timeouts', group: 'Reliability', title: 'Timeouts and fail-safes', keys: 'timeout fail safe fault stuck broken switch any state abort recover',
-  sum: 'Every state that waits for an event needs a way out if the event never comes. A timeout arrow turns a stuck robot into a known fault.',
-  demoHint: 'Break the switch, then add the timeout',
+  sum: 'Every state that waits for an event requires a second exit condition if the event does not occur. A timeout transition moves the robot to a defined fault state.',
+  demoHint: 'Simulate a failed switch, then add the timeout',
   demo(box) {
     let state = 'IDLE', since = 0, t = 0, track = 0, tChange = 0, sw = 0, broken = false, tout = false, ang = 0;
     const cv = K.canvas(560, 190), msg = K.msg();
@@ -9137,8 +9137,8 @@ add({
         const g = cv.ctx; cv.clear(); drawSM(g, TO_N.filter(n => tout || n.id !== 'FAULT'), arrows, state, t - since);
         K.wheel(g, 536, 76, 18, ang, state === 'RAISE' ? C.navy : C.text3); K.text(g, 'Motor 2', 536, 106, { align: 'center', size: 10.5, color: C.text3 });
         const tin = t - since;
-        if (state === 'RAISE' && tin > 3500 && !tout) msg.set(`Stuck in {{RAISE}} for ${(tin / 1000).toFixed(0)} s. Motor 2 keeps driving against the end of travel, and nothing in the sketch will ever change that.`, 'bad');
-        else if (state === 'FAULT') msg.set('The timeout fired. Motor 2 is off, the fault is printed, and the run ends in a known state.', 'warn');
+        if (state === 'RAISE' && tin > 3500 && !tout) msg.set(`Stuck in {{RAISE}} for ${(tin / 1000).toFixed(0)} s. Motor 2 continues to drive against the end of travel, and the sketch has no exit condition.`, 'bad');
+        else if (state === 'FAULT') msg.set('The timeout expired. Motor 2 is off, the fault is printed, and the run ends in a defined state.', 'warn');
         else if (state === 'RAISE') msg.set('Raising until switch 4 closes' + (tout ? ', or until 3 s pass.' : '.'));
         else if (state === 'HOLD') msg.set('Switch 4 closed: raised.', 'good');
         else msg.set('Close the track to start. Opening it for 1 s returns to IDLE from any state.');
@@ -9146,11 +9146,11 @@ add({
     };
   },
   how: [
-    'For each waiting state, ask: what if the event never happens? A switch can break, a sensor can be unplugged, and a mechanism can jam.',
-    'Add a second arrow with a time limit a little longer than the action normally takes. Send it to a {{FAULT}} state that stops the outputs, or to the next step if the action is not critical.',
-    'An **ANY_STATE** arrow applies in every state. Use it for conditions that must always win, such as the end of a match.',
+    'Identify the failure modes of each waiting state. A switch can fail, a sensor can be disconnected, and a mechanism can jam.',
+    'Add a second arrow with a time limit longer than the measured duration of the action. Send it to a {{FAULT}} state that stops the outputs, or to the next step if the action is not critical.',
+    'An **ANY_STATE** arrow applies in every state. Use it for conditions with the highest priority, such as the end of a match.',
   ],
-  watch: ['Put the normal arrow first and the timeout second, so a switch that closes just as time runs out counts as success.', 'Measure how long the action really takes before choosing the limit. Too short and it fires on a slow but healthy run.'],
+  watch: ['Put the normal arrow first and the timeout second, so a switch that closes on the same pass as the timeout is treated as success.', 'Measure the duration of the action before setting the limit. A limit that is too short ends a normal run.'],
   code: `#include <me2110.h>
 me2110 robot(1);
 
@@ -9168,7 +9168,7 @@ void enter(State next) {
 void setup() {
   robot.competitionMode(true);   // outputs run only while the track is closed
   Serial.begin(9600);
-  robot.debounceInputs(10);
+  robot.debounceInputs(15);
 }
 
 void loop() {
@@ -10283,7 +10283,7 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
   function emptyPanel() {
     return [el('div', { class: 'tihead' }, el('b', {}, 'Timeline')),
       el('p', {}, 'Each block runs one output during the match: on at its start, off at its end. Rows only keep the timeline readable. Any block can sit on any row.'),
-      el('p', {}, 'Select a block to edit it. A block can also ', el('b', {}, 'wait'), ' for a switch or sensor before it starts, and ', el('b', {}, 'halt'), ' for good when a switch or sensor says so.'),
+      el('p', {}, 'Select a block to edit it. A block can also ', el('b', {}, 'wait'), ' for a switch or sensor before it starts, and ', el('b', {}, 'halt'), ' for the rest of the match when a switch or sensor condition becomes true.'),
       el('div', { class: 'tibar' }, el('button', { class: 'btn small primary', onclick: () => addBlock() }, '+ Block'))];
   }
   const field = (label, ...kids) => el('label', { class: 'tfield' }, el('span', {}, label), ...kids);
@@ -10601,18 +10601,18 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
     {
       title: 'Welcome to State Builder mode',
       anim: 'loop',
-      body: `<p>This tour takes about 10 minutes. It builds a tiny robot program from scratch as a state machine, runs it in a simulated match, breaks it on purpose, and fixes it.</p>
-        <p>Every robot program does the same three things, over and over:</p>
-        <ol class="tsteps"><li><b>Read the inputs</b>: switches and sensors.</li><li><b>Decide</b> what to do next.</li><li><b>Set the outputs</b>: motors and other powered devices.</li></ol>
-        <p>The State Builder runs that loop on a virtual ME2110 driver board, so the logic can be tested before anything is wired.</p>`,
+      body: `<p>This tour takes about 10 minutes. It builds a short robot program as a state machine, runs it in a simulated match, adds a deliberate error, and corrects it.</p>
+        <p>Every robot program repeats the same three steps:</p>
+        <ol class="tsteps"><li><b>Read the inputs</b>: switches and sensors.</li><li><b>Decide</b> on an action.</li><li><b>Set the outputs</b>: motors and other powered devices.</li></ol>
+        <p>The State Builder runs that loop on a virtual ME2110 driver board, so the logic can be tested before any component is wired.</p>`,
       enter() { H.setPage('builder'); },
     },
     {
       title: 'Inputs and outputs',
       dock: 'auto',
       body: `<p>This is the virtual <b>driver board</b>. It matches the real one.</p>
-        <ul><li><b>Inputs</b> tell the program what is happening: switches 2 to 9 (limit switches, bumpers, buttons), the ultrasonic and LIDAR distance sensors, the potentiometer and the encoder.</li>
-        <li><b>Outputs</b> do the work: Motor 1 and Motor 2, and four MOSFET outputs for solenoids, pumps or lights.</li></ul>
+        <ul><li><b>Inputs</b> report conditions and measurements to the program: switches 2 to 9 (limit switches, bumpers, buttons), the ultrasonic and LIDAR distance sensors, the potentiometer and the encoder.</li>
+        <li><b>Outputs</b> produce motion or force: Motor 1 and Motor 2, and four MOSFET outputs for solenoids, pumps or lights.</li></ul>
         <p>The checkboxes and sliders beside each connector set what the inputs read before a run starts.</p>`,
       learn: [['robot', 'The me2110 robot object']],
       enter() { H.board('show'); },
@@ -10624,7 +10624,7 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
       anim: 'tracklive',
       body: `<p>On the competition track, two contacts under the robot close a circuit when the match starts and open it when the match ends. The program reads this as the <b>track circuit</b> input.</p>
         <p>With <b>competition mode</b> on, the library blocks every output while the track is open. A robot can be powered on the track during setup without moving until the match begins.</p>
-        <p>The board is simulating for this step, so the track switch works the way the real track does. The trace shows what the program reads.</p>`,
+        <p>The board is simulating for this step, so the track switch operates the same way as the competition track. The trace shows what the program reads.</p>`,
       task: 'Click the <b>Track</b> switch on the board to close the track, then click it again to open it.',
       learn: [['competitionMode', 'competitionMode()'], ['trackCircuit', 'trackCircuit()']],
       enter() { buildTour(); H.setPage('builder'); H.board('show'); H.live(true); ctx.tClosed = false; ctx.tOpened = false; },
@@ -10636,9 +10636,9 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
       point: () => [{ el: $('#trackchip'), dir: 'down' }],
     },
     {
-      title: 'States: one thing at a time',
+      title: 'Robot states',
       anim: 'states',
-      body: `<p>The <b>State Builder</b> page describes the robot's logic as a <b>state machine</b>. A <b>state</b> is what the robot is doing right now, such as waiting or driving. Each state lists the outputs that are on while the machine is in it.</p>
+      body: `<p>The <b>State Builder</b> page describes the robot's logic as a <b>state machine</b>. A <b>state</b> is one step of the task, such as waiting or driving. Each state lists the outputs that are on while the machine is in it.</p>
         <p>A fresh diagram is open for the tour: one machine named <b>DRIVE</b> with one state, <b>WAIT</b>. The black dot marks the state the machine starts in. Any diagram that was open before is saved, and <b>Restore previous diagram</b> in the ⋯ menu brings it back.</p>`,
       learn: [['statemachine', 'State machines']],
       enter() {
@@ -10662,7 +10662,7 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
       body: `<p>Clicking a state opens its editor. In the editor:</p>
         <ol class="tsteps"><li>Name the state <b>FORWARD</b>.</li><li>Under <b>In this state</b>, click <b>+ Motor</b>. It starts as Motor 1, forward, speed 200.</li></ol>
         <p>Speed runs from 0 (stopped) to 255 (full power). Clicking the state on the diagram reopens its editor.</p>
-        <p>The yellow <b>Check</b> line above the diagram says no arrow leads to FORWARD yet. The next step fixes that.</p>`,
+        <p>The yellow <b>Check</b> line above the diagram says no arrow leads to FORWARD yet. The next step adds that arrow.</p>`,
       task: 'Name the new state <b>FORWARD</b> and give it Motor 1 forward.',
       learn: [['moveMotor', 'moveMotor()']],
       auto: true,
@@ -10678,12 +10678,12 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
       target: () => (document.querySelector('#bpop.show') || stateEl(fwdState())),
     },
     {
-      title: 'Arrows decide when to move on',
+      title: 'Transitions between states',
       anim: 'passes',
-      body: `<p>An <b>arrow</b> moves the machine to another state when its condition is true. The program checks every arrow out of the current state on every pass through <code>loop()</code>, about a thousand times a second.</p>
+      body: `<p>An <b>arrow</b> is drawn from one state to another. It represents a <b>transition</b>, the change of state that occurs when its condition is true. The program checks every arrow out of the current state on every pass through <code>loop()</code>, about a thousand times a second.</p>
         <p>Draw an arrow from <b>WAIT</b> to <b>FORWARD</b>: drag from the <b>+</b> on the right edge of WAIT onto FORWARD. (Or click WAIT and pick FORWARD under <b>+ Arrow to…</b>.) In the arrow editor, click <b>+ Track</b>: it starts as <b>track closed</b>. The robot then waits until the match starts.</p>`,
       task: 'Arrow from WAIT to FORWARD when the track is closed.',
-      learn: [['loop', 'How loop() runs']],
+      learn: [['loop', 'Loop execution']],
       done: () => { const m = mach(), w = m && m.states.find(s => s.id === m.init), t = arrow(w, fwdState()); return !!t && t.conds.some(c => c.k === 'track' && c.is === 'closed'); },
       doIt() { const m = mach(), w = m.states.find(s => s.id === m.init), f = fwdState(); H.SB.mutate(() => { m.trans = m.trans.filter(t => !(t.from === w.id && t.to === f.id)); m.trans.push(H.SG.newTrans(w.id, f.id, [{ k: 'track', is: 'closed', ms: 100 }])); }); H.SB.select('p'); },
       enter() { H.SB.select('p'); },
@@ -10698,12 +10698,12 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
     {
       title: 'Close the track',
       anim: 'statelive',
-      body: `<p>Time to see the program work. The board is simulating again: the program runs nonstop, as on a real Teensy, and the diagram marks the state the machine is in right now.</p>
-        <p>Close the track with the button below. The arrow's condition turns true, the machine moves to <b>FORWARD</b>, and Motor 1 turns on.</p>
+      body: `<p>The board is simulating again. The program runs continuously, as on a Teensy, and the diagram marks the current state of the machine.</p>
+        <p>Close the track with the button below. The condition becomes true, the machine moves to <b>FORWARD</b>, and Motor 1 turns on.</p>
         <p>Then open the track. Motor 1 stops, because competition mode blocks outputs, but the machine stays in FORWARD: no arrow leads back.</p>`,
       task: () => (popOpen() ? 'Close the editor with its <b>×</b> to see the whole diagram.' : 'Press <b>Close track circuit</b> and watch the diagram.'),
       trackBtn: true,
-      learn: [['loop', 'How loop() runs']],
+      learn: [['loop', 'Loop execution']],
       enter() { H.setPage('builder'); H.board('hide'); H.live(true); ctx.reachedF = false; },
       leave() { H.live(false); },
       watch() { if (H.liveTrack() === null) H.live(true); const f = fwdState(), m = mach(); if (!popOpen() && f && m && H.liveActive(m.id) === f.id) ctx.reachedF = true; },
@@ -10713,10 +10713,10 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
       point: () => (popOpen() ? [{ el: $('#bpopclose'), dir: 'left' }] : []),
     },
     {
-      title: 'Now break it on purpose',
-      body: `<p>A robot that never stops is not much use. Back on the State Builder page:</p>
+      title: 'Adding a deliberate error',
+      body: `<p>The program has no condition that stops the motor. Back on the State Builder page:</p>
         <ol class="tsteps"><li>Add a third state named <b>STOP</b>. Leave it with no actions, so Motor 1 is stopped.</li><li>Draw an arrow from <b>FORWARD</b> to <b>STOP</b>.</li><li>Draw an arrow from <b>STOP</b> back to <b>FORWARD</b>.</li></ol>
-        <p>Leave both new arrows with <b>no conditions</b>. This is the mistake.</p>`,
+        <p>Leave both new arrows with <b>no conditions</b>. This is the deliberate error.</p>`,
       task: 'STOP state with arrows both ways and no conditions.',
       done: () => { const f = fwdState(), s = stopState(), a = arrow(f, s), b = arrow(s, f); return !!a && !!b && !a.conds.length && !b.conds.length; },
       doIt() {
@@ -10741,24 +10741,24 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
       },
     },
     {
-      title: 'The State Builder flags it',
+      title: 'Error detection in the diagram',
       anim: 'flip',
       body: `<p>The red <b>Fix</b> lines above the diagram are <b>problems</b>. The State Builder checks the diagram while it is being drawn, and a diagram with a problem does not run until it is fixed.</p>
-        <p>Why? An arrow with no condition is always true. The program checks arrows about a thousand times a second, so the machine would jump FORWARD, STOP, FORWARD, STOP on every single pass. The motor would never really run or really stop.</p>
-        <p>The same mistake in hand-written code compiles without complaint and only shows up as a twitching robot.</p>`,
+        <p>An arrow with no condition is always true. The program checks arrows about a thousand times a second, so the machine would jump FORWARD, STOP, FORWARD, STOP on every pass. The motor would neither run at speed nor stop.</p>
+        <p>The same mistake in hand-written code compiles without complaint and appears only as a motor output that switches on and off on every pass.</p>`,
       enter() { H.setPage('builder'); H.SB.select('p'); },
       target: () => $('#bprobs:not(:empty)') || laneEl(),
     },
     {
-      title: 'Fix it with real conditions',
-      body: `<p>Give each arrow a reason to fire:</p>
-        <ol class="tsteps"><li><b>FORWARD to STOP</b>: <b>switch 4 closed</b>. Picture a bumper switch on the front of the robot that closes when it touches a wall.</li><li><b>STOP to FORWARD</b>: <b>after 2 s</b>, so the robot pauses, then tries again.</li></ol>
+      title: 'Correcting the transition conditions',
+      body: `<p>Add a condition to each arrow:</p>
+        <ol class="tsteps"><li><b>FORWARD to STOP</b>: <b>switch 4 closed</b>. This represents a bumper switch on the front of the robot that closes when it touches a wall.</li><li><b>STOP to FORWARD</b>: <b>after 2 s</b>, so the robot pauses, then drives forward again.</li></ol>
         <p>Click an arrow's label to open its editor. <b>+ Switch</b> adds a switch condition (change the number to 4). <b>+ Time</b> adds a wait (change it to 2 s).</p>`,
       task() {
         const g = fixGuide();
         return g ? g.text : 'Switch 4 on the first arrow, 2 s on the second.';
       },
-      learn: [['readButton', 'readButton()'], ['timing', 'Doing several things at once']],
+      learn: [['readButton', 'readButton()'], ['timing', 'Non-blocking timing']],
       done: () => { const f = fwdState(), s = stopState(), a = arrow(f, s), b = arrow(s, f); return !!a && !!b && a.conds.some(c => c.k === 'button' && +c.n === 4) && b.conds.some(c => c.k === 'time' && Math.abs(+c.sec - 2) < 0.01) && !errors().length; },
       doIt() {
         const f = fwdState(), s = stopState();
@@ -10770,8 +10770,8 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
     },
     {
       title: 'Run a whole match',
-      body: `<p>The diagram is fixed. Time to run a whole match.</p>
-        <p><b>Simulate</b> runs at the speed of a real clock. <b>Quick Match</b> runs a complete match in under a second instead: power on, 2 s of setup, the track closed for 40 s, then open again. Same program, same board, much faster.</p>
+      body: `<p>The diagram has no errors and is ready for a complete match.</p>
+        <p><b>Simulate</b> runs at the speed of a real clock. <b>Quick Match</b> runs a complete match in under a second instead: power on, 2 s of setup, the track closed for 40 s, then open again. The program and the board are the same.</p>
         <p>When it finishes, the <b>Analysis</b> page opens: the timeline of the whole match, and under it the <b>Findings</b>, anything to fix or check. No errors and nothing to check means the checks found nothing wrong.</p>`,
       pointDone: true,
       task: 'Press <b>Quick Match</b>, then read the Findings under the timeline.',
@@ -10795,9 +10795,9 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
       after() { H.setDock('timeline'); },
     },
     {
-      title: 'It runs, but STOP never happens',
-      body: `<p>The match ran, yet the <b>driveState</b> row never reaches <b>STOP</b>. On the State Builder page, the diagram marks STOP as <b>never entered</b>. The program is correct, so why?</p>
-        <p>Nothing pressed switch 4. In the simulator, switches only change when something changes them: the checkbox on the board while simulating, or an <b>input script</b> that plays the part of the track and the robot. The next step scripts the bumper.</p>`,
+      title: 'Unreached STOP state',
+      body: `<p>The match ran, yet the <b>driveState</b> row never reaches <b>STOP</b>. On the State Builder page, the diagram marks STOP as <b>never entered</b>. The program is correct, but no input triggered the transition.</p>
+        <p>Switch 4 was never pressed. In the simulator, a switch changes only from one of two sources: the checkbox on the board while simulating, or an <b>input script</b> that represents the track and the robot. The next step scripts the bumper.</p>`,
       enter() { if (H.state().dirty || !H.state().sim) { H.run(); } H.setPage('sim'); H.setDock('timeline'); },
       target: () => H.tlRows(['B4', 'driveState']) || H.tlRows(['driveState']) || $('#timeline'),
     },
@@ -10828,8 +10828,8 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
     {
       title: 'Switches bounce',
       anim: 'bounce',
-      body: `<p>The timeline is zoomed in on the moment switch 4 closes. The <b>Button 4</b> row does not close cleanly: it flickers open and closed for a few milliseconds. Real metal contacts do this, and it is called <b>contact bounce</b>.</p>
-        <p>To a program that checks a thousand times a second, each flicker looks like a separate press. The State Builder turns on the library's <b>debounce</b> (15 ms, in the ⚙ project settings), so <code>readButton()</code> reports one clean change. Without it, a press counter would count several presses for one touch.</p>`,
+      body: `<p>The timeline is zoomed in on the moment switch 4 closes. The <b>Button 4</b> row does not close cleanly: it opens and closes several times within a few milliseconds. This behavior of metal contacts is called <b>contact bounce</b>.</p>
+        <p>A program that reads the input a thousand times a second counts each closure as a separate press. The State Builder turns on the library's <b>debounce</b> (15 ms, in the ⚙ project settings), so <code>readButton()</code> reports one clean change. Without it, a press counter would count several presses for one touch.</p>`,
       learn: [['debounce', 'Debouncing'], ['debounceInputs', 'debounceInputs()']],
       enter() {
         H.setPage('sim'); H.setDock('timeline'); ctx.zSim = null;
@@ -10842,8 +10842,8 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
       target: () => H.tlRows(['B4']) || $('#timeline'),
     },
     {
-      title: 'The code behind the diagram',
-      body: `<p>Every diagram is also a normal Arduino sketch. <b>Code</b> opens it in a window. The code is read only here: the diagram is the program.</p>
+      title: 'Generated code',
+      body: `<p>Every diagram is also a complete Arduino sketch. <b>Code</b> opens it in a window. The code is read only here: the diagram is the program.</p>
         <p>Each machine becomes an <code>enum</code> of its states and a <code>switch</code> that checks the arrows out of the current state on every pass through <code>loop()</code>. Click a line in the window to find the state or arrow it came from.</p>`,
       task: 'Press <b>Code</b> to open the code window.',
       enter() { H.live(false); H.board('hide'); H.setPage('builder'); },
@@ -10853,8 +10853,8 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
       point: () => (H.codeShown() ? [] : [{ el: $('#bcodebtn'), dir: 'up' }]),
     },
     {
-      title: 'To the robot, and the Logic Sandbox',
-      body: `<p><b>Copy for Arduino IDE</b> copies the whole sketch to paste into the Arduino IDE and upload to the Teensy. The diagram rides along in a comment at the end, so opening the sketch here again restores it.</p>
+      title: 'Uploading to the robot',
+      body: `<p><b>Copy for Arduino IDE</b> copies the whole sketch to paste into the Arduino IDE and upload to the Teensy. The diagram is stored in a comment at the end, so opening the sketch here again restores it.</p>
         <p><b>Open in Logic Sandbox</b> sends the sketch to the ME2110 Logic Sandbox in a new tab. The sandbox is the place to change code by hand, and its <b>Hardware</b> view shows a real Teensy running this sketch, live over USB.</p>`,
       enter() { H.live(false); H.board('hide'); H.showCode(false); H.setPage('builder'); },
       target: () => [$('#bcopy'), $('#bsand')],
@@ -10862,9 +10862,9 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
     },
     {
       title: 'Tour complete',
-      body: `<p>That covered inputs and outputs, states and arrows, a flagged mistake and its fix, the timeline, the input script, contact bounce, and the code behind the diagram.</p>
-        <p>Where to go next, marked in gold:</p>
-        <ul><li><b>Learn</b>: every library function and mechatronics concept, each with a live demo.</li><li><b>Stress tests</b>: rerun a program under rough competition conditions.</li><li><b>Examples</b> on the State Builder page: five robots, from one machine to four.</li></ul>
+      body: `<p>That covered inputs and outputs, states and arrows, a detected error and its correction, the timeline, the input script, contact bounce, and the code behind the diagram.</p>
+        <p>Next steps, marked in gold:</p>
+        <ul><li><b>Learn</b>: every library function and mechatronics concept, each with a live demo.</li><li><b>Stress tests</b>: rerun a program under seven competition fault conditions.</li><li><b>Examples</b> on the State Builder page: five robots, from one machine to four.</li></ul>
         <p>The tour is always available from the <b>Tour</b> button. The diagram that was open before the tour is under ⋯, <b>Restore previous diagram</b>.</p>`,
       enter() { H.showCode(false); H.board('hide'); H.setPage('builder'); },
       point: () => [{ el: $('#learnbtn'), dir: 'up' }, { el: $('#stressbtn'), dir: 'up' }, { el: $('#bexamples'), dir: 'up' }],
@@ -10889,17 +10889,17 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
   const STEPS_T = [
     {
       title: 'Welcome to Timeline mode',
-      body: `<p>This tour takes about 5 minutes. It lays out a short robot program on the match clock, runs it on a virtual driver board, breaks it on purpose, and fixes it.</p>
+      body: `<p>This tour takes about 5 minutes. It lays out a short robot program on the match clock, runs it on a virtual driver board, adds a deliberate error, and corrects it.</p>
         <p>The <b>timeline</b> is the 40 s match, laid out like a video editor. Each <b>block</b> runs one output, such as a motor or a solenoid: on at the block's start, off at its end. Match time 0 s is the moment the track closes.</p>
-        <p>For logic a timeline cannot hold, such as loops or counting, switch to <b>State Builder</b> mode at the top. It has its own tour.</p>`,
+        <p>For logic that a timeline cannot represent, such as loops or counting, switch to <b>State Builder</b> mode at the top. It has its own tour.</p>`,
       enter() { H.setPage('timeline'); },
     },
     {
       title: 'The driver board',
       dock: 'auto',
       body: `<p>This is the virtual <b>driver board</b>. It matches the real one.</p>
-        <ul><li><b>Outputs</b> do the work: Motor 1 and Motor 2, and four DO outputs for solenoids, pumps or lights. Blocks drive these.</li>
-        <li><b>Inputs</b> report what is happening: switches 2 to 9 (limit switches, bumpers), the ultrasonic and LIDAR distance sensors, the potentiometer and the encoder. Blocks can wait for these, or halt on them.</li></ul>
+        <ul><li><b>Outputs</b> produce motion or force: Motor 1 and Motor 2, and four DO outputs for solenoids, pumps or lights. Blocks drive these.</li>
+        <li><b>Inputs</b> report conditions and measurements: switches 2 to 9 (limit switches, bumpers), the ultrasonic and LIDAR distance sensors, the potentiometer and the encoder. Blocks can wait for these, or halt on them.</li></ul>
         <p>The <b>track</b> input closes when the match starts. Every output stays off until then, as the competition rules require.</p>`,
       learn: [['robot', 'The me2110 robot object']],
       enter() { H.setPage('timeline'); H.board('show'); },
@@ -10943,7 +10943,7 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
     {
       title: 'Wait for a switch',
       body: `<p>The tour added a second block, <b>PUSH</b>: DO1 on from 5 s to 8 s, a solenoid that pushes once an arm is in place.</p>
-        <p>A block can <b>wait</b> for a switch or a sensor before it starts. It still never runs outside its time window: if the condition is not true by the block's end, the block is <b>skipped</b>. A block can also <b>halt</b> for good when a switch or sensor says so.</p>`,
+        <p>A block can <b>wait</b> for a switch or a sensor before it starts. It still never runs outside its time window: if the condition is not true by the block's end, the block is <b>skipped</b>. A block can also <b>halt</b> for the rest of the match when a switch or sensor condition becomes true.</p>`,
       task: 'Select <b>PUSH</b>, then press <b>+ Switch</b> under <b>Wait before starting</b>. The new condition reads <b>Switch 4 is closed</b>, which is what PUSH needs.',
       enter() {
         H.live(false); H.board('hide'); H.setPage('timeline');
@@ -10956,8 +10956,8 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
       point() { const p = pushBlk(); if (H.TL.selected() !== 'b:' + (p && p.id)) return [{ el: blkEl(p), dir: 'down' }]; const c = [...document.querySelectorAll('#tinsp .tcond.start .bchip')].find(x => /Switch/.test(x.textContent)); return c ? [{ el: c, dir: 'left' }] : []; },
     },
     {
-      title: 'Now break it on purpose',
-      body: `<p>The robot should drive out, then drive back. A quick way to make the second drive is to copy the first one.</p>`,
+      title: 'Adding a deliberate error',
+      body: `<p>The robot drives out, then returns. Copy the first block to create the return drive.</p>`,
       task: 'Select the Motor 1 block and press <b>Duplicate</b> in the panel.',
       enter() { H.setPage('timeline'); },
       done: () => !!copyBlk() && tlErrors().some(e => /both drive Motor 1/.test(e.msg)),
@@ -10966,8 +10966,8 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
       point() { const a = firstM1(); if (H.TL.selected() !== 'b:' + (a && a.id)) return [{ el: blkEl(a), dir: 'down' }]; const d = [...document.querySelectorAll('#tinsp .tibar button')].find(x => x.textContent === 'Duplicate'); return d ? [{ el: d, dir: 'up' }] : []; },
     },
     {
-      title: 'The timeline flags it',
-      body: `<p>The copy drives <b>Motor 1</b> at the same time as the original. One motor cannot run two ways at once, so the timeline marks the copy with a red outline and lists the problem above the timeline. The board will not run a timeline with errors.</p>`,
+      title: 'Error detection on the timeline',
+      body: `<p>The copy drives <b>Motor 1</b> at the same time as the original. One motor cannot run in two directions at once, so the timeline marks the copy with a red outline and lists the problem above the timeline. The board does not run a timeline with errors.</p>`,
       task: () => { const c = copyBlk(); return c && c.dir !== 'rev' && !tlErrors().length ? 'Now set the <b>Direction</b> of the copy to <b>reverse</b>, so it drives back.' : 'Select the copy and set <b>Start</b> to <b>9</b> and <b>End</b> to <b>12</b>, or drag it past 4 s. Then set <b>Direction</b> to <b>reverse</b>.'; },
       enter() { H.setPage('timeline'); },
       done: () => { const c = copyBlk(); return !!c && c.t0 >= 4 - 1e-9 && c.dir === 'rev' && !tlErrors().length; },
@@ -10989,7 +10989,7 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
       point: () => (H.liveTrack() ? [{ el: document.querySelector('#btns .tog[data-b="4"]'), dir: 'up' }] : [{ el: $('#startmatch'), dir: 'up' }]),
     },
     {
-      title: 'The code, and the robot',
+      title: 'Generated code and upload',
       body: `<p><b>Code</b> shows the sketch the timeline makes, read only. Each block is a small state machine: it waits, runs, and ends done, halted or skipped. Click a line to find its block.</p>
         <p><b>Copy for Arduino IDE</b> copies the sketch to upload to the Teensy. <b>Open in Logic Sandbox</b> sends it to the Logic Sandbox in a new tab, the place to edit code by hand and to watch a real Teensy run it, live over USB. Telemetry and competition mode are always on in timeline sketches.</p>`,
       enter() { H.live(false); H.board('hide'); H.showCode(false); H.setPage('timeline'); },
@@ -10998,8 +10998,8 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
     },
     {
       title: 'Tour complete',
-      body: `<p>That covered blocks and outputs, running a match, waiting for a switch, and a flagged overlap and its fix.</p>
-        <p>Where to go next, marked in gold:</p>
+      body: `<p>That covered blocks and outputs, running a match, waiting for a switch, and a detected overlap and its correction.</p>
+        <p>Next steps, marked in gold:</p>
         <ul><li><b>State Builder</b> mode, for logic beyond a timeline. <b>See as a state machine</b> on any block opens this timeline there as a diagram.</li><li><b>Learn</b>: every library function and mechatronics concept, each with a live demo.</li><li><b>Examples</b> on the Timeline page.</li></ul>
         <p>The tour is always available from the <b>Tour</b> button. The timeline that was open before the tour is under ⋯, <b>Restore previous timeline</b>.</p>`,
       enter() { H.board('hide'); H.setPage('timeline'); },
@@ -11091,7 +11091,7 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
     track: {
       h: 132, period: 6,
       alt: 'Animation: a cursor sweeps across three signals. The track opens and closes, the sketch commands the motor on the whole time, and the motor only runs while the track is closed.',
-      cap: 'The sketch says "run" the whole time. The motor runs only while the track is closed.',
+      cap: 'The sketch commands the motor on continuously. The motor runs only while the track is closed.',
       draw(c, t, w) {
         const T = 6, x = 92, tw = w - x - 34, rowH = 30, y0 = 10;
         const track = s => (s > 1 && s < 3.3) || (s > 3.6 && s < 5.4);
@@ -11106,7 +11106,7 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
     tracklive: {
       h: 92, live: true,
       alt: 'Running trace of the track circuit as the program reads it, and of whether outputs are allowed. Both step up while the track is closed.',
-      cap: 'Live: what the program reads right now. Outputs are allowed only while the track is closed.',
+      cap: 'Live: the current input reading. Outputs are allowed only while the track is closed.',
       sample: () => ({ track: !!H.liveTrack() }),
       draw(c, t, w) { liveRows(c, w, [['Track', 'track', NAVY, v => (v ? 'closed' : 'open')], ['Outputs allowed', 'track', GREEN, v => (v ? 'yes' : 'no')]]); },
     },
@@ -11123,8 +11123,8 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
     // one machine, two states, the arrow fires when the track closes
     states: {
       h: 150, period: 6,
-      alt: 'Animation: a machine sits in the WAIT state while the track trace below is open. When the track trace steps to closed, the arrow fires and the machine moves to FORWARD, where the motor turns. When the match ends the track opens again and the cycle restarts.',
-      cap: 'One state at a time. When the track closes, the arrow fires and the machine moves to FORWARD.',
+      alt: 'Animation: a machine sits in the WAIT state while the track trace below is open. When the track trace steps to closed, the transition occurs and the machine moves to FORWARD, where the motor turns. When the match ends the track opens again and the cycle restarts.',
+      cap: 'Only one state is active at a time. When the track closes, the transition occurs and the machine moves to FORWARD.',
       draw(c, t, w) {
         const s = t % 6, closed = s >= 2 && s < 5.6, fwd = s >= 2.15 && s < 5.6, bw = 112, bh = 44, y = 20, x1 = 14, x2 = w - bw - 40;
         c.beginPath(); c.arc(x1 - 6, y + bh / 2, 4, 0, 7); c.fillStyle = INK; c.fill();
@@ -11165,7 +11165,7 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
     flip: {
       h: 134, period: 6,
       alt: 'Animation, slowed down: with no conditions on either arrow, the machine jumps between FORWARD and STOP on every pass, and the motor output switches on and off each time.',
-      cap: 'Slowed down about 500 times. At full speed the motor would twitch a thousand times a second.',
+      cap: 'Slowed down about 500 times. At full speed the motor command changes a thousand times a second.',
       draw(c, t, w) {
         const k = Math.floor((t % 6) * 2), fwd = k % 2 === 0, bw = 110, bh = 42, y = 12, x1 = 14, x2 = w - bw - 14;
         box(c, x1, y, bw, bh, 'FORWARD', fwd, 'Motor 1 forward'); box(c, x2, y, bw, bh, 'STOP', !fwd, 'Motor 1 stopped');
@@ -11182,8 +11182,8 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
     // contact bounce and debouncing
     bounce: {
       h: 150, period: 5,
-      alt: 'Animation: a cursor sweeps across two signals. The raw switch flickers several times when pressed, and a raw counter counts four or five presses. The debounced signal changes once and its counter counts one press.',
-      cap: 'One press. The raw switch flickers for a few milliseconds. Debouncing waits until it holds steady.',
+      alt: 'Animation: a cursor sweeps across two signals. The raw switch opens and closes several times when pressed, and a raw counter counts four or five presses. The debounced signal changes once and its counter counts one press.',
+      cap: 'One press. The raw switch bounces for a few milliseconds. Debouncing waits until the reading is constant.',
       draw(c, t, w) {
         const T = 5, x = 88, tw = w - x - 52, rowH = 34, y0 = 14;
         const edges = [1.0, 1.06, 1.12, 1.2, 1.26, 1.34, 1.42];   // raw flips (stretched for the eye)
@@ -11195,7 +11195,7 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
         label(c, `${rawCount} press${rawCount === 1 ? '' : 'es'}`, w - 4, y0 + rowH / 2, rawCount > 1 ? RED : INK, 650, 11.5, 'right');
         label(c, `${debCount} press${debCount === 1 ? '' : 'es'}`, w - 4, y0 + rowH + 18 + rowH / 2, GREEN, 650, 11.5, 'right');
         const cx = x + s / T * tw; c.strokeStyle = NAVY; c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx, y0 - 5); c.lineTo(cx, y0 + 2 * rowH + 23); c.stroke();
-        label(c, 'flicker shown much slower than real (a few ms)', x, y0 + 2 * (rowH + 18) + 6, '#5b6472', 500, 10.5);
+        label(c, 'bounce shown slower than real time (a few ms)', x, y0 + 2 * (rowH + 18) + 6, '#5b6472', 500, 10.5);
       },
     },
   };
@@ -12019,7 +12019,7 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
   const actOpts = inp => (/^B|TRACK/.test(inp) ? [['on', 'closes (ON)'], ['off', 'opens (OFF)'], ['pulse', 'pulses'], ['chatter', 'chatters']]
     : inp === 'POT' ? [['set', 'set to'], ['ramp', 'ramps to']]
       : inp === 'ENC' ? [['set', 'spins at'], ['ramp', 'ramps to']]
-        : [['set', 'set to'], ['ramp', 'ramps to'], ['notarget', 'sees no target'], ['target', 'sees target again'], ['unplug', 'unplugged'], ['plug', 'plugged in']]);
+        : [['set', 'set to'], ['ramp', 'ramps to'], ['notarget', 'no target in range'], ['target', 'target in range again'], ['unplug', 'unplugged'], ['plug', 'plugged in']]);
   const unitOf = inp => ({ POT: '(0–1023)', US: 'cm', LIDAR: 'mm', ENC: 'counts/s' })[inp] || '';
   const SIG_OPTS = [['M1', 'Motor 1'], ['M2', 'Motor 2'], ['D1', 'MOSFET 1'], ['D2', 'MOSFET 2'], ['D3', 'MOSFET 3'], ['D4', 'MOSFET 4']];
   const condOpts = sig => (sig[0] === 'M' ? [['fwd', 'runs forward'], ['rev', 'runs reverse'], ['stop', 'stops']] : [['on', 'turns ON'], ['off', 'turns OFF']]);
@@ -13016,7 +13016,7 @@ ${text((o.crop ? 'Fits on 8.5 x 11 in' : 'Page fits 8.5 x 11 in') + (s < 1 ? `, 
     flashCopied(btn, ok);
     if (!ok) setStatus('Copy was blocked by the browser. Open the Code window, click in the code, press Ctrl+A, then Ctrl+C.', 'warn');
     else if (errs.length) setStatus(`Copied, but ${errs.length} problem${errs.length > 1 ? 's' : ''} still need fixing. The Arduino IDE may not compile it.`, 'warn');
-    else setStatus(`Copied. Paste it into the Arduino IDE. The ${isB() ? 'diagram' : 'timeline'} rides along in a comment at the end, so opening the sketch here again restores it.`, 'good');
+    else setStatus(`Copied. Paste it into the Arduino IDE. The ${isB() ? 'diagram' : 'timeline'} is stored in a comment at the end, so opening the sketch here again restores it.`, 'good');
   }
   // ------------------------------------------------------------------ report figures: one page, previewed, saved as SVG
   const slugOf = n => (String(n || 'robot').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'robot');
