@@ -296,7 +296,7 @@
         { name: 'DRIVE_BACK', o: 'M1', row: 0, t0: 8, t1: 12, dir: 'rev', spd: 200 },
       ],
     }),
-    example('Wait for a switch, halt on a sensor', 'The arm waits for its limit switch (switch 4) before it pushes, and the drive stops early when the ultrasonic sees a wall within 15 cm.', {
+    example('Wait for a switch, halt on a sensor', 'The arm waits for its limit switch (switch 4) before it pushes, and the drive stops early when the ultrasonic sensor measures less than 15 cm to a wall.', {
       rowNames: ['DRIVE', 'LIFT', 'PUSHER'],
       blocks: [
         { name: 'APPROACH', o: 'M1', row: 0, t0: 0, t1: 8, spd: 200, halt: [{ k: 'sensor', s: 'us', op: '<', val: 15 }] },
@@ -304,7 +304,7 @@
         { name: 'PUSH', o: 'D1', row: 2, t0: 6, t1: 9, start: [{ k: 'button', n: 4, is: 'closed' }] },
       ],
     }),
-    example('Normal match or rewind', 'One sketch, two modes, picked by switch 6 (a toggle switch works well). Open: the normal match runs. Closed: only REWIND runs, winding the spool back in until its home switch (switch 5) closes. Every block waits for switch 6 in its position, so the blocks for the other mode are skipped. Set switch 6 before the match and leave it alone. Rewind after a run by closing switch 6 and closing the track again, with no new upload. On the bench, close the track with a jumper across D37 and GND or a test track: competition mode keeps every output off until it closes.', {
+    example('Normal match or rewind', 'One sketch, two modes, picked by switch 6 (a toggle switch works well). Open: the normal match runs. Closed: only REWIND runs, winding the spool back in until its home switch (switch 5) closes. Every block waits for switch 6 in its position, so the blocks for the other mode are skipped. Set switch 6 before the match and do not change it. Rewind after a run by closing switch 6 and closing the track again, with no new upload. On the bench, close the track with a jumper across D37 and GND or a test track: competition mode keeps every output off until it closes.', {
       rowNames: ['DRIVE', 'SPOOL', 'SPOOL_REWIND'],
       blocks: [
         { name: 'DRIVE_OUT', o: 'M1', row: 0, t0: 0.5, t1: 4.5, spd: 220, start: [{ k: 'button', n: 6, is: 'open' }] },

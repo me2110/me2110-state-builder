@@ -451,7 +451,7 @@
   const actOpts = inp => (/^B|TRACK/.test(inp) ? [['on', 'closes (ON)'], ['off', 'opens (OFF)'], ['pulse', 'pulses'], ['chatter', 'chatters']]
     : inp === 'POT' ? [['set', 'set to'], ['ramp', 'ramps to']]
       : inp === 'ENC' ? [['set', 'spins at'], ['ramp', 'ramps to']]
-        : [['set', 'set to'], ['ramp', 'ramps to'], ['notarget', 'sees no target'], ['target', 'sees target again'], ['unplug', 'unplugged'], ['plug', 'plugged in']]);
+        : [['set', 'set to'], ['ramp', 'ramps to'], ['notarget', 'no target in range'], ['target', 'target in range again'], ['unplug', 'unplugged'], ['plug', 'plugged in']]);
   const unitOf = inp => ({ POT: '(0–1023)', US: 'cm', LIDAR: 'mm', ENC: 'counts/s' })[inp] || '';
   const SIG_OPTS = [['M1', 'Motor 1'], ['M2', 'Motor 2'], ['D1', 'MOSFET 1'], ['D2', 'MOSFET 2'], ['D3', 'MOSFET 3'], ['D4', 'MOSFET 4']];
   const condOpts = sig => (sig[0] === 'M' ? [['fwd', 'runs forward'], ['rev', 'runs reverse'], ['stop', 'stops']] : [['on', 'turns ON'], ['off', 'turns OFF']]);
@@ -1448,7 +1448,7 @@
     flashCopied(btn, ok);
     if (!ok) setStatus('Copy was blocked by the browser. Open the Code window, click in the code, press Ctrl+A, then Ctrl+C.', 'warn');
     else if (errs.length) setStatus(`Copied, but ${errs.length} problem${errs.length > 1 ? 's' : ''} still need fixing. The Arduino IDE may not compile it.`, 'warn');
-    else setStatus(`Copied. Paste it into the Arduino IDE. The ${isB() ? 'diagram' : 'timeline'} rides along in a comment at the end, so opening the sketch here again restores it.`, 'good');
+    else setStatus(`Copied. Paste it into the Arduino IDE. The ${isB() ? 'diagram' : 'timeline'} is stored in a comment at the end, so opening the sketch here again restores it.`, 'good');
   }
   // ------------------------------------------------------------------ report figures: one page, previewed, saved as SVG
   const slugOf = n => (String(n || 'robot').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'robot');

@@ -299,7 +299,7 @@
   function emptyPanel() {
     return [el('div', { class: 'tihead' }, el('b', {}, 'Timeline')),
       el('p', {}, 'Each block runs one output during the match: on at its start, off at its end. Rows only keep the timeline readable. Any block can sit on any row.'),
-      el('p', {}, 'Select a block to edit it. A block can also ', el('b', {}, 'wait'), ' for a switch or sensor before it starts, and ', el('b', {}, 'halt'), ' for good when a switch or sensor says so.'),
+      el('p', {}, 'Select a block to edit it. A block can also ', el('b', {}, 'wait'), ' for a switch or sensor before it starts, and ', el('b', {}, 'halt'), ' for the rest of the match when a switch or sensor condition becomes true.'),
       el('div', { class: 'tibar' }, el('button', { class: 'btn small primary', onclick: () => addBlock() }, '+ Block'))];
   }
   const field = (label, ...kids) => el('label', { class: 'tfield' }, el('span', {}, label), ...kids);

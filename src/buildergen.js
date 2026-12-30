@@ -154,7 +154,7 @@
   function fixAct(a, varId) { const r = { ...a }; if (r.v) r.v = varId(r.v); if (r.k === 'print' && r.val && !SENS[r.val]) r.val = varId(r.val) || r.val; if (r.k === 'set' && r.from === 'var' && r.fv) r.fv = varId(r.fv) || r.fv; return r; }
 
   const EXAMPLES = [
-    example('Start, drive, stop', 'One machine. DRIVE waits for the track to hold closed for 0.1 s, drives Motor 1 until the ultrasonic sees something within 20 cm or 5 s pass, and resets after the track stays open for 1 s.', {
+    example('Start, drive, stop', 'One machine. DRIVE waits for the track to hold closed for 0.1 s, drives Motor 1 until the ultrasonic sensor detects an object within 20 cm or 5 s pass, and resets after the track stays open for 1 s.', {
       machines: [{
         name: 'Drive',
         states: [['Wait', 40, 40], ['Armed', 260, 40], ['Forward', 480, 40, [{ k: 'motor', o: 'M1', dir: 'fwd', spd: 200 }]], ['Stopped', 700, 40], ['Resetting', 480, 220]],
@@ -214,7 +214,7 @@
       }],
       script: [2, 4, 6, 11, 13, 15].map(t => ({ ref: 'match', t, input: 'B2', action: 'pulse', dur: 200 })),
     }),
-    example('Smoothing, held start and ANY_STATE', 'One machine that uses the newer tools. Starts when the track has been closed for 100 ms, drives at a speed set by the pot, stops when the averaged ultrasonic reading drops below 20 cm (or after 5 s, in case the sensor fails), and returns to WAIT from any state once the track has been open for 1 s.', {
+    example('Smoothing, held start and ANY_STATE', 'One machine that uses smoothing, a held start and ANY_STATE. It starts when the track has been closed for 100 ms, drives at a speed set by the pot, stops when the averaged ultrasonic reading drops below 20 cm (or after 5 s, in case the sensor fails), and returns to WAIT from any state once the track has been open for 1 s.', {
       settings: {},
       machines: [{
         name: 'Drive',
@@ -228,7 +228,7 @@
       smooth: { us: 5 },
       script: [{ ref: 'match', t: 1, input: 'US', action: 'ramp', value: 10, dur: 4000 }],
     }),
-    example('Full robot: four machines', 'A complete robot built from four machines. MATCH starts the run after the track holds closed for 100 ms, parks everything at 38 s, and resets 1 s after the track opens. DRIVE approaches a wall on the averaged ultrasonic and stops on a bumper (switch 2), with timeouts on every move. LIFT raises to a top switch (4) and lowers to a bottom switch (5), flagging a fault if the top is not reached. PUSHER fires a solenoid (DO1) and a retract valve (DO2) three times while a part-loaded switch (6) is closed, counting with a variable that DRIVE watches.', {
+    example('Full robot: four machines', 'A complete robot built from four machines. MATCH starts the run after the track holds closed for 100 ms, parks everything at 38 s, and resets 1 s after the track opens. DRIVE approaches a wall on the averaged ultrasonic and stops on a bumper (switch 2), with timeouts on every move. LIFT raises to a top switch (4) and lowers to a bottom switch (5), flagging a fault if the top is not reached. PUSHER energizes a solenoid (DO1) and a retract valve (DO2) three times while a part-loaded switch (6) is closed, counting with a variable that DRIVE watches.', {
       vars: [['pushes', 'int', 0], ['liftFault', 'bool', 0]],
       machines: [{
         name: 'Match',
@@ -410,18 +410,18 @@
         for (const c of t.conds) {
           if (c.k === 'var' && !varById(p, c.v)) add('error', `${Mn(m)}: ${Sn(a)} to ${Sn(b)} checks a deleted variable.`, 't:' + t.id);
           if (c.k === 'machine') { const mm = machineById(p, c.m); if (!mm || !stateById(mm, c.st)) add('error', `${Mn(m)}: ${Sn(a)} to ${Sn(b)} checks a deleted machine or state.`, 't:' + t.id); else if (mm === m) add('warn', `${Mn(m)}: ${Sn(a)} to ${Sn(b)} checks its own machine. Use the arrows of this machine instead.`, 't:' + t.id); }
-          if (c.k === 'time' && !(c.sec > 0)) add('warn', `${Mn(m)}: ${Sn(a)} to ${Sn(b)} waits 0 s, so it fires on the first check.`, 't:' + t.id);
+          if (c.k === 'time' && !(c.sec > 0)) add('warn', `${Mn(m)}: ${Sn(a)} to ${Sn(b)} waits 0 s, so it triggers on the first check.`, 't:' + t.id);
           if (c.k === 'button' && c.n === 1) add('info', 'Switch 1 is the track circuit. Use the Track condition instead.', 't:' + t.id);
         }
-        if (!t.conds.length && m.trans.some(r => r.from === t.to && r.to === t.from && !r.conds.length)) add('error', `${Mn(m)}: ${Sn(a)} and ${Sn(b)} point at each other with no conditions, so the machine flips between them on every loop.`, 't:' + t.id);
-        if (t.from === '*' && !t.conds.length) add('error', `${Mn(m)}: the arrow from ANY_STATE has no condition, so it would fire on every loop. Give it a condition.`, 't:' + t.id);
+        if (!t.conds.length && m.trans.some(r => r.from === t.to && r.to === t.from && !r.conds.length)) add('error', `${Mn(m)}: ${Sn(a)} and ${Sn(b)} point at each other with no conditions, so the machine switches between them on every loop.`, 't:' + t.id);
+        if (t.from === '*' && !t.conds.length) add('error', `${Mn(m)}: the arrow from ANY_STATE has no condition, so it would trigger on every loop. Add a condition.`, 't:' + t.id);
         if (t.from === t.to && !t.conds.length) add('error', `${Mn(m)}: the arrow from ${Sn(a)} back to itself has no condition, so the state restarts on every loop.`, 't:' + t.id);
       }
       for (const s of m.states) {
         const outs = m.trans.filter(t => t.from === s.id);
         const firstAlways = outs.findIndex(t => !t.conds.length);
-        if (firstAlways >= 0 && firstAlways < outs.length - 1) add('warn', `${Mn(m)}: in ${Sn(s)}, the arrow with no condition is checked before others, so the later arrows never fire. Move it to the end of the list.`, 's:' + s.id);
-        if (!outs.length && !m.trans.some(t => t.from === '*') && s.actions.some(a => a.k === 'motor' || a.k === 'dout')) add('info', `${Mn(m)}: ${Sn(s)} turns an output on and has no way out, so that output stays on until power is removed or the track opens.`, 's:' + s.id);
+        if (firstAlways >= 0 && firstAlways < outs.length - 1) add('warn', `${Mn(m)}: in ${Sn(s)}, the arrow with no condition is checked before others, so the later arrows never trigger. Move it to the end of the list.`, 's:' + s.id);
+        if (!outs.length && !m.trans.some(t => t.from === '*') && s.actions.some(a => a.k === 'motor' || a.k === 'dout')) add('info', `${Mn(m)}: ${Sn(s)} turns an output on and has no exit condition, so that output stays on until power is removed or the track opens.`, 's:' + s.id);
       }
     });
     const vref = (id, where, ref) => { if (id && !varById(p, id)) add('error', `${where} uses a deleted variable.`, ref); };
@@ -435,7 +435,7 @@
       }
       for (const t of m.trans) for (const c of t.conds) if (c.k === 'sensor' && c.vv) vref(c.vv, `${Mn(m)}: an arrow`, 't:' + t.id);
     }
-    for (const [o, ms] of Object.entries(owners)) if (ms.length > 1) add('error', `${OUT_LABEL[o]} is used by ${ms.join(' and ')}. Each output belongs to one machine, or the machines fight over it.`, 'p');
+    for (const [o, ms] of Object.entries(owners)) if (ms.length > 1) add('error', `${OUT_LABEL[o]} is used by ${ms.join(' and ')}. Assign each output to one machine. Otherwise the machines overwrite each other on every pass.`, 'p');
     const u = usage(p);
     if (u.sensors.has('enc') && (u.buttons.has(2) || u.buttons.has(3))) add('warn', 'The encoder uses pins D2 and D3, which are also switches 2 and 3. Use other switches.', 'p');
     return out;
