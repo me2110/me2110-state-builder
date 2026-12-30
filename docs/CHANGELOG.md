@@ -5,6 +5,8 @@
 The State Builder moves out of the ME2110 Logic Sandbox into its own app, with a new Timeline mode. Up to sandbox v0.5 it was a page of the sandbox: see the [Logic Sandbox changelog](https://github.com/me2110/me2110-logic-sandbox/blob/main/docs/CHANGELOG.md) for its history.
 
 ### Library v1.3.0 inputs
+- The Telemetry setting names library v1.3.0, which generated sketches with smoothing need.
+- The LIDAR kit test sketch matches the library example again: it now prints "The #3 Power Switch" in its wiring messages.
 - The simulator follows library v1.3.0: switches are filtered once per millisecond while a debounce window is set, a closure that comes and goes between two reads is reported once, and range sensor reads do not hold up `loop()`.
 - **Debounce default is 15 ms**, up from 10, for new timelines and diagrams, to match the window the course uses. A press must last 16 ms or longer to count. Saved work keeps the window it was saved with.
 - **Smoothing takes one reading per measurement.** A smoothed ultrasonic or LIDAR condition adds a reading to its average only when `robot.ultrasonicReady()` or `robot.lidarReady()` reports a new measurement. Reading on every pass would average copies of one reading, and one missed echo would count many times. Generated sketches with a smoothed range sensor need library v1.3.0.
